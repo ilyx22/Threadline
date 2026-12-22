@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Input } from "@/components/ui/input";
 import { saveKpiEntryAction } from "@/lib/actions/owner-kpis";
@@ -17,6 +18,15 @@ export function KpiInput({
   value: number | null;
 }) {
   const id = `kpi-${kpiKey}`;
+  // Arriving from "Log …" in the command menu (/admin/kpis#key): focus this box.
+  React.useEffect(() => {
+    const focus = () => {
+      if (window.location.hash === `#${kpiKey}`) document.getElementById(id)?.focus();
+    };
+    focus();
+    window.addEventListener("hashchange", focus);
+    return () => window.removeEventListener("hashchange", focus);
+  }, [id, kpiKey]);
   return (
     <ActionForm action={saveKpiEntryAction} className="flex items-center gap-2">
       <input type="hidden" name="date" value={date} />

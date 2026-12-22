@@ -9,6 +9,7 @@ import { ROLE_META, metaOf } from "@/lib/domain/enums";
 import { operatorQueue } from "@/lib/data/admin";
 import { logoutAction } from "@/lib/actions/auth";
 import { AdminMobileNav, AdminSidebarNav, AdminUserMenu } from "./admin-nav";
+import { AdminCommandMenu } from "./command-menu";
 
 /**
  * Admin portal shell.
@@ -51,7 +52,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <div className="flex items-center gap-3 lg:hidden">
               <LogoLink href="/admin" size="sm" suffix="Admin" />
             </div>
+            <div className="hidden lg:block">
+              <AdminCommandMenu navKeys={navKeys} canSearch={can(admin.role, "acquisition.view")} />
+            </div>
             <div className="ml-auto flex items-center gap-3">
+              <div className="lg:hidden">
+                <AdminCommandMenu navKeys={navKeys} canSearch={can(admin.role, "acquisition.view")} />
+              </div>
               <div className="lg:hidden">
                 <AdminMobileNav navKeys={navKeys} queueCount={queue.total} />
               </div>

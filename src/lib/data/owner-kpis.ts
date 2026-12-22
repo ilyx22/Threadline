@@ -1,7 +1,26 @@
 import "server-only";
 import { prisma } from "@/lib/db/client";
-import { addDaysYmd, dateToYmd, mondayOf, ymdToDate, type Values } from "@/lib/owner/kpis";
+import { AUTO_KPIS, addDaysYmd, dateToYmd, mondayOf, ymdToDate, type KpiKey, type Values } from "@/lib/owner/kpis";
 import { routineFor, type RoutineItem } from "@/lib/owner/routine";
+
+/**
+ * Numbers for the automatic KPIs, read from their systems (Smartlead or
+ * Instantly, HeyReach, Calendly/Attio). Not connected yet, so this returns
+ * nothing and the page falls back to typed numbers. Wiring a source later
+ * means filling in this one function: return ymd -> key -> value for the days
+ * between `start` and `end` (inclusive). A typed number always wins.
+ */
+export async function autoKpiValues(start: string, end: string): Promise<Values> {
+  void start;
+  void end;
+  void AUTO_KPIS;
+  return {};
+}
+
+/** Which automatic KPIs currently have a connected source. None yet. */
+export function connectedAutoKpis(): Set<KpiKey> {
+  return new Set();
+}
 
 /**
  * KPI values from the Monday of last week to `ymd` (enough for this week, last
@@ -13,7 +32,8 @@ export async function kpiValues(ymd: string): Promise<Values> {
     where: { date: { gte: ymdToDate(start), lte: ymdToDate(ymd) } },
     select: { date: true, key: true, value: true },
   });
-  const values: Values = {};
+  // Automatic numbers first, typed numbers on top (a typed number is an override).
+  const values: Values = await autoKpiValues(start, ymd);
   for (const row of rows) {
     const d = dateToYmd(row.date);
     (values[d] ??= {})[row.key] = row.value;

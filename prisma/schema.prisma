@@ -1810,6 +1810,16 @@ model Prospect {
   orgId                  String?
   convertedAt            DateTime?
 
+  /// Instagram DM outreach (weekly sweep import). Handle is lowercase without "@".
+  igHandle  String?   @unique
+  /// The one detail to mention in the opener (SOP {detail}).
+  igDetail  String?
+  /// to_dm | opener_sent | replied | positive | script_sent | link_sent | booked | lost
+  igStage   String?
+  igStageAt DateTime?
+  igImportedAt DateTime?
+
+  @@index([igStage, igImportedAt])
   @@index([state, nextActionDueAt])
   @@index([tier, state])
   @@index([firstTouchAt])

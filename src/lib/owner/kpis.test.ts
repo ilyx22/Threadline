@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  AUTO_KPIS,
+  IG_FUNNEL,
+  KPIS,
+  MANUAL_KPIS,
   belowTwoWeeksRunning,
   dailyFloor,
   igDmFloor,
@@ -31,7 +35,7 @@ describe("owner KPI floors", () => {
     assert.equal(dailyFloor(def("dials"), "2027-01-04"), 150); // Monday
     assert.equal(dailyFloor(def("dials"), "2027-01-09"), null); // Saturday
     assert.equal(dailyFloor(def("posts"), "2027-01-09"), 2); // posts every day
-    assert.equal(dailyFloor(def("emails"), "2026-12-22"), 150); // emails already live
+    assert.equal(dailyFloor(def("emails"), "2027-02-01"), null); // email floors wait for sending to start
   });
 
   it("sums the weekly floor across the ramp", () => {
@@ -71,6 +75,27 @@ describe("owner KPI floors", () => {
     assert.equal(mondayOf("2027-01-10"), "2027-01-04");
     assert.equal(ukToday(new Date("2026-12-22T23:30:00Z")), "2026-12-22");
     assert.equal(ukToday(new Date("2027-07-01T23:30:00Z")), "2027-07-02"); // BST
+  });
+});
+
+describe("KPI sources and the Instagram funnel", () => {
+  it("splits manual and automatic KPIs, and every automatic one names its system", () => {
+    assert.ok(MANUAL_KPIS.some((k) => k.key === "ig_dms"));
+    assert.ok(AUTO_KPIS.some((k) => k.key === "emails"));
+    for (const k of AUTO_KPIS) assert.equal(k.source.kind, "auto");
+    assert.equal(MANUAL_KPIS.length + AUTO_KPIS.length, KPIS.length);
+  });
+
+  it("judges positive and booked against openers (4%/1% minimums)", () => {
+    const values: Values = { "2027-01-04": { ig_dms: 100, ig_positive: 4, ig_booked: 0 } };
+    assert.equal(weekResult(def("ig_positive"), "2027-01-04", values).status, "on_floor");
+    assert.equal(weekResult(def("ig_booked"), "2027-01-04", values).status, "below");
+    assert.deepEqual(IG_FUNNEL.map((s) => s.key), ["ig_dms", "ig_replies", "ig_positive", "ig_scripts", "ig_links", "ig_booked"]);
+  });
+
+  it("leaves email replies unjudged until sending starts", () => {
+    const values: Values = { "2027-01-04": { emails: 1000, email_replies: 0 } };
+    assert.equal(weekResult(def("email_replies"), "2027-01-04", values).status, "no_floor");
   });
 });
 

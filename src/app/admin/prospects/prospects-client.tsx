@@ -36,10 +36,13 @@ type CreateProspect = (prev: never, formData: FormData) => Promise<ActionResult<
  */
 export function AddProspectButton({
   wedges,
+  defaultOpen = false,
 }: {
   wedges: { id: string; label: string }[];
+  /** Opened straight away when arriving from "Add prospect" in the command menu. */
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(defaultOpen);
   const router = useRouter();
 
   return (

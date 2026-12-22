@@ -22,3 +22,12 @@ CREATE TABLE "OwnerRoutineTick" (
 );
 CREATE UNIQUE INDEX "OwnerRoutineTick_date_key_key" ON "OwnerRoutineTick"("date", "key");
 CREATE INDEX "OwnerRoutineTick_date_idx" ON "OwnerRoutineTick"("date");
+
+-- Instagram DM outreach fields on Prospect (weekly sweep import).
+ALTER TABLE "Prospect" ADD COLUMN "igHandle" TEXT;
+ALTER TABLE "Prospect" ADD COLUMN "igDetail" TEXT;
+ALTER TABLE "Prospect" ADD COLUMN "igStage" TEXT;
+ALTER TABLE "Prospect" ADD COLUMN "igStageAt" TIMESTAMP(3);
+ALTER TABLE "Prospect" ADD COLUMN "igImportedAt" TIMESTAMP(3);
+CREATE UNIQUE INDEX "Prospect_igHandle_key" ON "Prospect"("igHandle");
+CREATE INDEX "Prospect_igStage_igImportedAt_idx" ON "Prospect"("igStage", "igImportedAt");

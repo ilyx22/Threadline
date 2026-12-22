@@ -16,6 +16,7 @@ import {
 import { relativeTime } from "@/lib/utils/dates";
 import { cn } from "@/lib/utils/cn";
 import { AddProspectButton } from "./prospects-client";
+import { ImportIgBatchButton } from "./ig-import";
 
 export const metadata: Metadata = { title: "Prospects" };
 
@@ -29,7 +30,7 @@ export const metadata: Metadata = { title: "Prospects" };
 export default async function ProspectsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ state?: string; tier?: string }>;
+  searchParams: Promise<{ state?: string; tier?: string; new?: string }>;
 }) {
   await requireInternal("acquisition.view");
   const queue = await followUpQueue();
@@ -51,11 +52,13 @@ export default async function ProspectsPage({
         <div className="max-w-2xl">
           <h1 className="text-section">Prospects</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-muted">
-            Threadline&apos;s own pipeline. Each record carries the state it is in, the checklist
-            that state requires, and the dated thing that happens next.
+            Your pipeline. Each record has its state, that state&apos;s checklist, and the next dated step.
           </p>
         </div>
-        <AddProspectButton wedges={wedges.map((w) => ({ id: w.id, label: w.label }))} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ImportIgBatchButton />
+          <AddProspectButton wedges={wedges.map((w) => ({ id: w.id, label: w.label }))} defaultOpen={params.new === "1"} />
+        </div>
       </header>
       {queue.length ? (
         <section className="rounded-md border border-line p-3 text-[12.5px]" aria-label="Follow-ups due">
@@ -76,6 +79,7 @@ export default async function ProspectsPage({
       ) : null}
 
       <nav className="flex flex-wrap items-center gap-1.5">
+        <FilterChip href="/admin/prospects/instagram" active={false} label="Instagram: to DM today →" />
         <FilterChip href="/admin/prospects" active={!params.state} label="All" />
         {PROSPECT_STATES.filter((s) => (counts.get(s) ?? 0) > 0).map((state) => (
           <FilterChip
@@ -94,7 +98,7 @@ export default async function ProspectsPage({
           description={
             params.state
               ? "Try another state, or clear the filter."
-              : "Acquisition is an operating activity rather than a feature. This list fills up by doing it."
+              : "Add one by hand, or import this week's Instagram sweep CSV."
           }
         />
       ) : (

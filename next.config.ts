@@ -66,6 +66,8 @@ const nextConfig: NextConfig = {
   // (COM-07); without this they are not shipped with the function on Vercel.
   outputFileTracingIncludes: {
     "/admin/scripts": ["./Threadline Final Working Resources/03 Acquisition and Sales/DRAFT_*.md"],
+    // Pinned SOPs are Markdown in content/sops, read at request time.
+    "/admin/sops/[key]": ["./content/sops/*.md"],
   },
   experimental: {
     serverActions: { bodySizeLimit: "12mb" },

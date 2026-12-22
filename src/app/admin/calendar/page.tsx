@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
 import { RoutinePanel } from "../_components/routine-panel";
+import { PageHeader } from "@/components/admin/page-header";
 
 export const metadata: Metadata = { title: "Calendar" };
 
@@ -25,27 +26,25 @@ export default async function CalendarPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-eyebrow text-faint">Calendar</p>
-          <h1 className="text-section mt-1">This week</h1>
-          <p className="mt-2 text-[14px] text-muted">
-            Your Google Calendar. Calendly bookings land here too.
-          </p>
-        </div>
-        {calendarId ? (
-          <ButtonLink
-            href="https://calendar.google.com/calendar/r/week"
-            target="_blank"
-            rel="noreferrer"
-            variant="secondary"
-            size="sm"
-            iconRight={ExternalLink}
-          >
-            Open Google Calendar
-          </ButtonLink>
-        ) : null}
-      </header>
+      <PageHeader
+        eyebrow="Calendar"
+        title="This week"
+        description="Your Google Calendar. Calendly bookings land here too."
+        actions={
+          calendarId ? (
+            <ButtonLink
+              href="https://calendar.google.com/calendar/r/week"
+              target="_blank"
+              rel="noreferrer"
+              variant="secondary"
+              size="sm"
+              iconRight={ExternalLink}
+            >
+              Open Google Calendar
+            </ButtonLink>
+          ) : null
+        }
+      />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         {src ? (

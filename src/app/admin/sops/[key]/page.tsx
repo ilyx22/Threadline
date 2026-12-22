@@ -6,6 +6,9 @@ import { Breadcrumbs } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils/dates";
 import { SopEditor } from "./sop-editor";
+import { fileSop, readFileSop } from "@/lib/sops/files";
+import { anchorOf, parseSop } from "@/lib/sops/doc";
+import { SopDocument } from "../sop-document";
 
 export const metadata: Metadata = { title: "SOP" };
 
@@ -16,6 +19,9 @@ export default async function SopDetailPage({
 }) {
   const { key } = await params;
   await requireInternal("admin.sops");
+
+  const file = fileSop(key);
+  if (file) return <FileSopPage sopKey={file.key} />;
 
   const sop = await getSop(key);
   if (!sop) notFound();
@@ -48,6 +54,47 @@ export default async function SopDetailPage({
           body: sop.body,
         }}
       />
+    </div>
+  );
+}
+
+/** A content/sops document: read-only here, edited in the repo. */
+async function FileSopPage({ sopKey }: { sopKey: string }) {
+  const sop = fileSop(sopKey)!;
+  const blocks = parseSop(await readFileSop(sop));
+  const sections = blocks.flatMap((b) => (b.type === "heading" && b.level === 2 ? [b.text] : []));
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <Breadcrumbs items={[{ label: "SOPs", href: "/admin/sops" }, { label: sop.title }]} />
+      <header>
+        <div className="flex flex-wrap items-center gap-2">
+          {sop.tags.map((t) => (
+            <Badge key={t} tone="outline">
+              {t}
+            </Badge>
+          ))}
+          <span className="text-[12px] text-ghost">Updated {sop.updated}</span>
+        </div>
+        <h1 className="mt-3 text-hero">{sop.title}</h1>
+        <p className="mt-2 text-[14px] leading-relaxed text-muted">{sop.summary}</p>
+      </header>
+
+      {sections.length > 1 ? (
+        <nav aria-label="Sections" className="flex flex-wrap gap-2">
+          {sections.map((s) => (
+            <a
+              key={s}
+              href={`#${anchorOf(s)}`}
+              className="rounded-full border border-line px-3 py-1 text-[12px] text-muted transition-colors hover:border-line-strong hover:text-ink"
+            >
+              {s.replace(/\*\*/g, "")}
+            </a>
+          ))}
+        </nav>
+      ) : null}
+
+      <SopDocument blocks={blocks} />
     </div>
   );
 }

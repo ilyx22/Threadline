@@ -12,9 +12,34 @@
 
 export const OUTREACH_START = "2027-01-04";
 
+/**
+ * The day cold email sending starts. null = not started: email floors are off
+ * until this is set to a date (YYYY-MM-DD).
+ */
+export const EMAIL_SENDING_START: string | null = null;
+
+/**
+ * Where a KPI's number comes from. "manual" is typed in on the KPIs page.
+ * "auto" will be read from the named system once its integration exists
+ * (see autoKpiValues in src/lib/data/owner-kpis.ts); until then, and whenever
+ * the owner types a number, the typed number is used.
+ */
+export type KpiSource =
+  | { kind: "manual" }
+  | { kind: "auto"; system: "smartlead" | "heyreach" | "calendly"; label: string };
+
+const MANUAL: KpiSource = { kind: "manual" };
+const EMAIL_TOOL: KpiSource = { kind: "auto", system: "smartlead", label: "Smartlead / Instantly" };
+const HEYREACH: KpiSource = { kind: "auto", system: "heyreach", label: "HeyReach" };
+const CALENDLY: KpiSource = { kind: "auto", system: "calendly", label: "Calendly / Attio" };
+
 export type KpiKey =
   | "ig_dms"
   | "ig_replies"
+  | "ig_positive"
+  | "ig_scripts"
+  | "ig_links"
+  | "ig_booked"
   | "li_dms"
   | "li_replies"
   | "looms"
@@ -31,6 +56,7 @@ export type KpiKey =
 
 type CountKpi = {
   key: KpiKey;
+  source: KpiSource;
   kind: "count";
   label: string;
   group: string;
@@ -40,11 +66,14 @@ type CountKpi = {
   target?: (ymd: string) => number | null;
   /** Weekdays only (Mon–Fri) or every day. */
   days: "weekdays" | "all";
+  /** Tracked for the funnel only; never has a floor. */
+  noFloor?: boolean;
   note?: string;
 };
 
 type RateKpi = {
   key: KpiKey;
+  source: KpiSource;
   kind: "rate";
   label: string;
   group: string;
@@ -55,16 +84,16 @@ type RateKpi = {
   /** Plain-English floor, e.g. "5% of DMs sent". */
   floorLabel: string;
   targetLabel?: string;
-  /** Rates are only judged once their base KPI's floors apply. */
-  from?: string;
+  /** Rates are only judged once their base KPI's floors apply. null = not started. */
+  from?: string | null;
 };
 
 export type KpiDef = CountKpi | RateKpi;
 
 const from =
-  (start: string, n: number) =>
+  (start: string | null, n: number) =>
   (ymd: string): number | null =>
-    ymd >= start ? n : null;
+    start !== null && ymd >= start ? n : null;
 
 /** Instagram DMs ramp: 10/day (4–10 Jan), 20/day (11–17 Jan), 30/day from 18 Jan 2027. */
 export function igDmFloor(ymd: string): number | null {
@@ -75,21 +104,33 @@ export function igDmFloor(ymd: string): number | null {
 }
 
 export const KPIS: KpiDef[] = [
-  { key: "ig_dms", kind: "count", label: "Instagram DMs sent", group: "Instagram", floor: igDmFloor, days: "weekdays", note: "Ramps 10 → 20 → 30 a day over January" },
-  { key: "ig_replies", kind: "rate", label: "Instagram replies", group: "Instagram", of: "ig_dms", floorRate: 0.05, floorLabel: "5% of DMs sent", from: OUTREACH_START },
+  // Logged by you
+  { key: "ig_dms", source: MANUAL, kind: "count", label: "Instagram openers sent", group: "Instagram", floor: igDmFloor, days: "weekdays", note: "Ramps 10 → 20 → 30 a day over January" },
+  { key: "ig_replies", source: MANUAL, kind: "rate", label: "Instagram replies", group: "Instagram", of: "ig_dms", floorRate: 0.05, floorLabel: "5% of openers", from: OUTREACH_START },
+  { key: "ig_positive", source: MANUAL, kind: "rate", label: "Positive (yes to the script)", group: "Instagram", of: "ig_dms", floorRate: 0.04, targetRate: 0.06, floorLabel: "4% of openers", targetLabel: "6%", from: OUTREACH_START },
+  { key: "ig_scripts", source: MANUAL, kind: "count", label: "Scripts sent", group: "Instagram", floor: () => null, days: "all", noFloor: true },
+  { key: "ig_links", source: MANUAL, kind: "count", label: "Links sent", group: "Instagram", floor: () => null, days: "all", noFloor: true },
+  { key: "ig_booked", source: MANUAL, kind: "rate", label: "Booked from Instagram", group: "Instagram", of: "ig_dms", floorRate: 0.01, targetRate: 0.02, floorLabel: "1% of openers", targetLabel: "2%", from: OUTREACH_START },
 
-  { key: "li_dms", kind: "count", label: "LinkedIn DMs sent", group: "LinkedIn", floor: from(OUTREACH_START, 30), target: from(OUTREACH_START, 50), days: "weekdays" },
-  { key: "li_replies", kind: "rate", label: "LinkedIn replies", group: "LinkedIn", of: "li_dms", floorRate: 0.05, floorLabel: "5% of DMs sent", from: OUTREACH_START },
+  { key: "looms", source: MANUAL, kind: "count", label: "Dream 100 Looms sent", group: "Dream 100", floor: from(OUTREACH_START, 3), days: "weekdays" },
+  { key: "loom_replies", source: MANUAL, kind: "rate", label: "Loom replies", group: "Dream 100", of: "looms", floorRate: 1 / 5, targetRate: 1 / 3, floorLabel: "1 in 5 Looms", targetLabel: "1 in 3", from: OUTREACH_START },
 
-  { key: "looms", kind: "count", label: "Dream 100 Looms sent", group: "Dream 100", floor: from(OUTREACH_START, 3), days: "weekdays" },
-  { key: "loom_replies", kind: "rate", label: "Loom replies", group: "Dream 100", of: "looms", floorRate: 1 / 5, targetRate: 1 / 3, floorLabel: "1 in 5 Looms", targetLabel: "1 in 3", from: OUTREACH_START },
+  { key: "dials", source: MANUAL, kind: "count", label: "Cold call dials", group: "Cold calls", floor: from(OUTREACH_START, 150), days: "weekdays" },
+  { key: "pickups", source: MANUAL, kind: "rate", label: "Pick-ups", group: "Cold calls", of: "dials", floorRate: 0.2, floorLabel: "20% of dials", from: OUTREACH_START },
+  { key: "call_bookings", source: MANUAL, kind: "rate", label: "Bookings from calls", group: "Cold calls", of: "dials", floorRate: 1 / 200, floorLabel: "1 per 200 dials", from: OUTREACH_START },
 
-  { key: "dials", kind: "count", label: "Cold call dials", group: "Cold calls", floor: from(OUTREACH_START, 150), days: "weekdays" },
-  { key: "pickups", kind: "rate", label: "Pick-ups", group: "Cold calls", of: "dials", floorRate: 0.2, floorLabel: "20% of dials", from: OUTREACH_START },
-  { key: "call_bookings", kind: "rate", label: "Bookings from calls", group: "Cold calls", of: "dials", floorRate: 1 / 200, floorLabel: "1 per 200 dials", from: OUTREACH_START },
+  { key: "posts", source: MANUAL, kind: "count", label: "Posts published", group: "Content", floor: () => 2, target: () => 3, days: "all" },
+
+  // Automatic (once connected)
+  { key: "emails", source: EMAIL_TOOL, kind: "count", label: "Cold emails sent", group: "Cold email", floor: from(EMAIL_SENDING_START, 150), days: "weekdays", note: "Floors start when sending starts · 150 → 1,500 a day" },
+  { key: "email_replies", source: EMAIL_TOOL, kind: "rate", label: "Email replies", group: "Cold email", of: "emails", floorRate: 0.003, targetRate: 0.005, floorLabel: "0.3% of emails", targetLabel: "0.5–0.7%", from: EMAIL_SENDING_START },
+
+  { key: "li_dms", source: HEYREACH, kind: "count", label: "LinkedIn DMs sent", group: "LinkedIn", floor: from(OUTREACH_START, 30), target: from(OUTREACH_START, 50), days: "weekdays" },
+  { key: "li_replies", source: HEYREACH, kind: "rate", label: "LinkedIn replies", group: "LinkedIn", of: "li_dms", floorRate: 0.05, floorLabel: "5% of DMs sent", from: OUTREACH_START },
 
   {
     key: "calls_booked",
+    source: CALENDLY,
     kind: "count",
     label: "Sales calls booked",
     group: "Sales calls",
@@ -98,13 +139,21 @@ export const KPIS: KpiDef[] = [
     days: "weekdays",
     note: "Target 2 a day by March",
   },
-  { key: "calls_held", kind: "rate", label: "Calls held", group: "Sales calls", of: "calls_booked", floorRate: 0.7, targetRate: 0.8, floorLabel: "70% show-up", targetLabel: "80%", from: OUTREACH_START },
-  { key: "clients_won", kind: "rate", label: "Clients won", group: "Sales calls", of: "calls_held", floorRate: 0.2, targetRate: 0.3, floorLabel: "20% of calls held", targetLabel: "30%", from: OUTREACH_START },
+  { key: "calls_held", source: CALENDLY, kind: "rate", label: "Calls held", group: "Sales calls", of: "calls_booked", floorRate: 0.7, targetRate: 0.8, floorLabel: "70% show-up", targetLabel: "80%", from: OUTREACH_START },
+  { key: "clients_won", source: CALENDLY, kind: "rate", label: "Clients won", group: "Sales calls", of: "calls_held", floorRate: 0.2, targetRate: 0.3, floorLabel: "20% of calls held", targetLabel: "30%", from: OUTREACH_START },
+];
 
-  { key: "posts", kind: "count", label: "Posts published", group: "Content", floor: () => 2, target: () => 3, days: "all" },
+export const MANUAL_KPIS = KPIS.filter((k) => k.source.kind === "manual");
+export const AUTO_KPIS = KPIS.filter((k) => k.source.kind === "auto");
 
-  { key: "emails", kind: "count", label: "Cold emails sent", group: "Cold email", floor: () => 150, days: "weekdays", note: "Scaling from 150 to 1,500 a day" },
-  { key: "email_replies", kind: "rate", label: "Email replies", group: "Cold email", of: "emails", floorRate: 0.003, targetRate: 0.005, floorLabel: "0.3% of emails", targetLabel: "0.5–0.7%" },
+/** The Instagram DM funnel, in order (SOP section D). */
+export const IG_FUNNEL: { key: KpiKey; label: string }[] = [
+  { key: "ig_dms", label: "Opener sent" },
+  { key: "ig_replies", label: "Replied" },
+  { key: "ig_positive", label: "Positive" },
+  { key: "ig_scripts", label: "Script sent" },
+  { key: "ig_links", label: "Link sent" },
+  { key: "ig_booked", label: "Booked" },
 ];
 
 export const KPI_KEYS = KPIS.map((k) => k.key);
@@ -224,7 +273,8 @@ export function weekResult(def: KpiDef, ymd: string, values: Values): WeekResult
   }
 
   const base = sum(values, def.of, counted);
-  const active = !def.from || counted.some((d) => d >= def.from!);
+  const active =
+    def.from === undefined || (def.from !== null && counted.some((d) => d >= def.from!));
   if (!active) return { total, floorToDate: null, floorWeek: null, rate: null, base, status: "no_floor" };
   if (base === 0) return { total, floorToDate: null, floorWeek: null, rate: null, base, status: "no_data" };
   const rate = total / base;

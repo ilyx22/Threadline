@@ -94,7 +94,12 @@ export async function cockpit(): Promise<Cockpit> {
   const [plan, prospects, calls, queue, breaches, wedge, results] = await Promise.all([
     acquisitionPlan(),
     prisma.prospect.findMany({
-      where: { state: { notIn: ["won", "lost", "not_fit"] } },
+      // Instagram prospects still waiting for their opener live in their own
+      // queue (/admin/prospects/instagram); listing 150 of them here buries the work.
+      where: {
+        state: { notIn: ["won", "lost", "not_fit"] },
+        OR: [{ igStage: null }, { igStage: { not: "to_dm" } }],
+      },
       include: { checks: true },
       orderBy: { nextActionDueAt: "asc" },
       take: 300,

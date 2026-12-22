@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { KeyRound, LogOut, Menu } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, Menu } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Avatar } from "@/components/ui/data";
 import {
@@ -46,11 +46,8 @@ function NavList({
   const { groups, active } = useNavGroups(navKeys);
   return (
     <nav aria-label="Admin" className="space-y-5">
-      {groups.map((group) => (
-        <div key={group.name}>
-          <p className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wider text-ghost">
-            {group.name}
-          </p>
+      {groups.map((group) => {
+        const list = (
           <ul className="space-y-0.5">
             {group.items.map((item) => {
               const isActive = item.key === active;
@@ -92,8 +89,29 @@ function NavList({
               );
             })}
           </ul>
-        </div>
-      ))}
+        );
+        if (group.name !== "More") {
+          return (
+            <div key={group.name}>
+              <p className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wider text-ghost">
+                {group.name}
+              </p>
+              {list}
+            </div>
+          );
+        }
+        // Weekly-or-less pages: collapsed unless one of them is open.
+        const holdsActive = group.items.some((i) => i.key === active);
+        return (
+          <details key={group.name} open={holdsActive} className="group/more">
+            <summary className="mb-1 flex cursor-pointer list-none items-center gap-1.5 rounded px-2.5 text-[11px] font-medium uppercase tracking-wider text-ghost hover:text-faint [&::-webkit-details-marker]:hidden">
+              <ChevronRight className="size-3 transition-transform group-open/more:rotate-90" aria-hidden />
+              More · {group.items.length}
+            </summary>
+            {list}
+          </details>
+        );
+      })}
     </nav>
   );
 }

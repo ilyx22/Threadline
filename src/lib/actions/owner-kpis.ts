@@ -69,3 +69,40 @@ export async function toggleRoutineTickAction(
     return okVoid();
   });
 }
+
+/** Command menu search across prospects and clients (staff only). */
+export async function adminSearchAction(
+  query: string,
+): Promise<{ id: string; title: string; subtitle: string; href: string; group: string }[]> {
+  await requireInternalStrict("acquisition.view");
+  const q = query.trim().slice(0, 80);
+  if (q.length < 2) return [];
+  const [prospects, orgs] = await Promise.all([
+    prisma.prospect.findMany({
+      where: {
+        OR: [
+          { company: { contains: q, mode: "insensitive" } },
+          { contactName: { contains: q, mode: "insensitive" } },
+        ],
+      },
+      select: { id: true, company: true, contactName: true, state: true },
+      take: 8,
+      orderBy: { updatedAt: "desc" },
+    }),
+    prisma.organization.findMany({
+      where: { name: { contains: q, mode: "insensitive" } },
+      select: { id: true, name: true, slug: true },
+      take: 5,
+    }),
+  ]);
+  return [
+    ...prospects.map((p) => ({
+      id: p.id,
+      title: p.company,
+      subtitle: [p.contactName, p.state.replace(/_/g, " ")].filter(Boolean).join(" · "),
+      href: `/admin/prospects/${p.id}`,
+      group: "Prospects",
+    })),
+    ...orgs.map((o) => ({ id: o.id, title: o.name, subtitle: "client", href: `/admin/clients/${o.id}`, group: "Clients" })),
+  ];
+}

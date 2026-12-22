@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
 import { formatDate } from "@/lib/utils/dates";
+import { FILE_SOPS } from "@/lib/sops/files";
+import { PageHeader } from "@/components/admin/page-header";
 
 export const metadata: Metadata = { title: "SOPs" };
 
@@ -22,19 +24,33 @@ export default async function SopsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="max-w-2xl">
-        <h1 className="text-section">Operating procedures</h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-muted">
-          How Threadline actually runs. These are working documents — edit them when the process
-          changes, and version them so a change is visible.
-        </p>
-      </header>
+      <PageHeader eyebrow="SOPs" title="Operating procedures" description="How Threadline runs. Open one, follow it, edit it when the process changes." />
+
+      <section>
+        <h2 className="text-eyebrow mb-3 text-faint">Outreach playbooks</h2>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {FILE_SOPS.map((sop) => (
+            <Link key={sop.key} href={`/admin/sops/${sop.key}`}>
+              <Card interactive accent className="h-full">
+                <CardBody className="pt-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-[14px] font-medium leading-snug text-ink">{sop.title}</p>
+                    <Badge tone="accent">Pinned</Badge>
+                  </div>
+                  <p className="mt-2 text-[12.5px] leading-relaxed text-muted">{sop.summary}</p>
+                  <p className="mt-3 text-[11px] text-ghost">Updated {sop.updated} · templates copy in one click</p>
+                </CardBody>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {sops.length === 0 ? (
         <EmptyState
           icon={ScrollText}
           title="No SOPs yet"
-          description="The seed installs the standard set. Run the seed, or create documents manually."
+          description="Run the seed to install the standard set. The pinned playbooks above are always here."
         />
       ) : (
         <div className="space-y-8">
