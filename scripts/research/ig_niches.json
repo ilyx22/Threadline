@@ -1,0 +1,93 @@
+{
+  "_about": "Niche presets for ig_sweep.py (--niche KEY). Tags are starting candidates: the sweep tracks each tag's lead yield and retires tags under 5% after two runs, so weak guesses fix themselves. 'who' is the fit definition Gemini scores against. 'exclude' is an extra regex for vendors/students/employees in that niche. Only 'accounting' has been tested (22 Dec 2026: 18% of new profiles were leads); the rest assume the same method transfers.",
+  "accounting": {
+    "label": "CPA, tax, bookkeeping and fractional CFO firms",
+    "who": "owner or partner of a US accounting, CPA, tax, bookkeeping or fractional CFO business",
+    "tags": ["cpafirm", "accountingfirm", "fractionalcfo", "taxstrategy", "cpa", "taxplanning", "enrolledagent", "smallbusinessaccounting", "bookkeepingservices", "taxpro", "cpalife", "accountingpractice", "taxadvisor", "outsourcedcfo", "cfoservices", "taxseason", "scorptax", "taxresolution", "accountingservices", "bookkeepingbusiness", "taxprofessional", "businesstaxes", "irshelp", "realestatetaxes", "virtualcfo", "advisoryservices", "cpaowner"],
+    "exclude": "(cpa exam|cpa candidate|for accountants|for cpas)"
+  },
+  "law": {
+    "label": "Law firms (business, estate, immigration, PI, family)",
+    "who": "owner, founder or managing partner of a US law firm",
+    "tags": ["lawfirm", "lawfirmowner", "attorneylife", "estateplanningattorney", "businessattorney", "immigrationlawyer", "personalinjurylawyer", "familylawattorney", "lawyersofinstagram", "smalllawfirm", "trialattorney", "employmentlawyer", "realestateattorney", "criminaldefenseattorney", "startuplawyer", "trademarkattorney", "lawfirmmarketing", "attorney", "solopractitioner", "probateattorney"],
+    "exclude": "(law student|1l|2l|3l|bar exam|paralegal student|marketing for law firms|for attorneys)"
+  },
+  "financial_advisors": {
+    "label": "Financial advisors, wealth managers, RIAs",
+    "who": "owner or founder of a US financial advisory, wealth management or RIA firm (not a junior rep at a big broker)",
+    "tags": ["financialadvisor", "wealthmanagement", "ria", "financialplanner", "certifiedfinancialplanner", "cfp", "retirementplanning", "wealthadvisor", "fiduciary", "independentadvisor", "financialplanningtips", "wealthplanning", "familyoffice", "retirementplanner", "investmentadvisor", "estateplanning", "financialadvisorlife", "advisorlife", "wealthstrategy", "fiduciaryadvisor"],
+    "exclude": "(series 7 student|recruiting advisors|for financial advisors|advisor marketing)"
+  },
+  "insurance": {
+    "label": "Independent insurance agencies (commercial, benefits, life)",
+    "who": "owner or principal of a US independent insurance agency or brokerage",
+    "tags": ["insuranceagency", "independentagent", "commercialinsurance", "employeebenefits", "insurancebroker", "businessinsurance", "lifeinsuranceagent", "agencyowner", "insuranceagencyowner", "benefitsbroker", "riskmanagement", "insurancebusiness", "healthinsurancebroker", "propertyandcasualty", "insuranceadvisor"],
+    "exclude": "(hiring agents|join my team|become an agent|recruiting)"
+  },
+  "mortgage_lending": {
+    "label": "Mortgage brokers, commercial lenders, loan officers who own shops",
+    "who": "owner of a US mortgage brokerage, commercial lending or business finance company",
+    "tags": ["mortgagebroker", "commerciallending", "loanofficer", "mortgagelender", "businessloans", "sbaloans", "hardmoneylender", "dscrloan", "commercialrealestatefinance", "equipmentfinancing", "mortgagebrokerage", "privatelender", "businessfunding", "mortgageadvisor", "lendinglife"],
+    "exclude": "(loan officer jobs|join my team|nmls course)"
+  },
+  "real_estate_commercial": {
+    "label": "Commercial real estate brokers, syndicators, investors",
+    "who": "owner or principal of a US commercial real estate brokerage, syndication or investment firm",
+    "tags": ["commercialrealestate", "cre", "multifamilyinvesting", "realestatesyndication", "industrialrealestate", "officespace", "creinvesting", "apartmentinvesting", "realestatedeveloper", "1031exchange", "netlease", "capitalraising", "multifamily", "selfstorageinvesting", "crebroker"],
+    "exclude": "(course|mentorship|coaching program|wholesaling course)"
+  },
+  "agencies": {
+    "label": "Marketing, creative and ad agencies",
+    "who": "founder or owner of a US marketing, creative, PR, SEO or paid-ads agency serving businesses",
+    "tags": ["agencyowner", "marketingagency", "digitalmarketingagency", "agencylife", "seoagency", "ppcagency", "brandingagency", "creativeagency", "pragency", "growthagency", "adsagency", "webdesignagency", "agencygrowth", "b2bmarketing", "performancemarketing"],
+    "exclude": "(start an agency|agency course|smma course|agency coaching)"
+  },
+  "saas": {
+    "label": "B2B SaaS and tech founders",
+    "who": "founder or CEO of a US B2B software or tech company with paying customers",
+    "tags": ["saasfounder", "b2bsaas", "saas", "startupfounder", "techfounder", "bootstrapped", "foundersjourney", "saasgrowth", "buildinpublic", "startupceo", "ycombinator", "seedround", "b2bsales", "productled", "saasmarketing"],
+    "exclude": "(learn to code|bootcamp|student|job seeker)"
+  },
+  "msp_it": {
+    "label": "Managed IT, cybersecurity and MSP firms",
+    "who": "owner or founder of a US managed IT services, MSP or cybersecurity firm",
+    "tags": ["msp", "managedservices", "managedit", "itsupport", "cybersecurity", "msplife", "itservices", "cybersecurityawareness", "networksecurity", "itconsulting", "cloudservices", "itsolutions", "mspowner", "cybersecurityconsulting", "techsupport"],
+    "exclude": "(comptia|certification course|student|job|hiring)"
+  },
+  "consulting": {
+    "label": "B2B consultants and boutique consulting firms",
+    "who": "founder or principal of a US B2B consulting firm or independent consultancy (operations, strategy, HR, sales)",
+    "tags": ["businessconsultant", "managementconsulting", "operationsconsultant", "hrconsultant", "salesconsulting", "strategyconsulting", "fractionalcoo", "fractionalcmo", "fractionalexecutive", "boutiqueconsulting", "leadershipconsultant", "eosimplementer", "processimprovement", "scalingup", "businessadvisor"],
+    "exclude": "(life coach|mindset coach|course|mentorship program)"
+  },
+  "recruiting": {
+    "label": "Recruiting, staffing and executive search firms",
+    "who": "owner or founder of a US recruiting, staffing or executive search firm",
+    "tags": ["recruitingfirm", "staffingagency", "executivesearch", "recruiterlife", "staffingfirm", "headhunter", "talentacquisition", "recruitmentagency", "techrecruiting", "healthcarestaffing", "staffingsolutions", "searchfirm", "recruitingagency", "hiringpartner", "staffingindustry"],
+    "exclude": "(job opening|we are hiring|apply now|job seeker|resume tips)"
+  },
+  "construction_trades": {
+    "label": "Commercial contractors and trade business owners",
+    "who": "owner of a US construction, contracting or trade business (commercial, roofing, HVAC, electrical, plumbing) with a team",
+    "tags": ["generalcontractor", "commercialconstruction", "constructionbusiness", "roofingcontractor", "hvacbusiness", "electricalcontractor", "plumbingbusiness", "contractorlife", "constructioncompany", "remodelingcontractor", "solarinstaller", "landscapingbusiness", "constructionowner", "tradesbusiness", "homeservicesbusiness"],
+    "exclude": "(apprentice|hiring|job|diy)"
+  },
+  "medical_dental_practices": {
+    "label": "Private medical, dental and aesthetic practice owners",
+    "who": "owner of a US private dental, medical, med-spa, chiropractic or physical therapy practice",
+    "tags": ["dentalpractice", "practiceowner", "dentist", "medspaowner", "aestheticclinic", "chiropracticoffice", "physicaltherapyclinic", "privatepractice", "dentalclinic", "orthodontist", "cosmeticdentist", "medspa", "functionalmedicine", "conciergemedicine", "practicegrowth"],
+    "exclude": "(dental student|hygiene school|for dentists|practice marketing|dso recruiting)"
+  },
+  "architecture_engineering": {
+    "label": "Architecture, engineering and design firms",
+    "who": "principal or owner of a US architecture, engineering, interior design or landscape architecture firm",
+    "tags": ["architecturefirm", "architectlife", "interiordesignfirm", "engineeringfirm", "structuralengineering", "commercialinteriors", "landscapearchitecture", "civilengineering", "architecturestudio", "designbuild", "residentialarchitect", "commercialarchitecture", "mepengineering", "architectsofinstagram", "interiordesignbusiness"],
+    "exclude": "(architecture student|archistudent|portfolio review|revit tutorial)"
+  },
+  "ecommerce_brands": {
+    "label": "Ecommerce and DTC brand founders ($30K+/mo)",
+    "who": "founder of a US ecommerce or DTC product brand with real sales",
+    "tags": ["dtcbrand", "ecommercebrand", "shopifystore", "brandfounder", "smallbusinessowner", "ecommercefounder", "productbusiness", "amazonseller", "shopifyplus", "consumerbrand", "cpgbrand", "foodbrand", "skincarebrand", "apparelbrand", "founderled"],
+    "exclude": "(dropshipping course|print on demand tips|side hustle ideas)"
+  }
+}
