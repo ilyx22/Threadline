@@ -371,88 +371,31 @@ export function clientQuickNav(slug: string) {
  * the target actually requires. Client delivery follows, because it is work
  * that already exists rather than work that has to be created.
  */
-export const ADMIN_NAV: NavItem[] = [
-  { key: "today", label: "Today", href: "/admin", icon: Gauge, capability: "admin.view" },
-  {
-    key: "market",
-    label: "Market",
-    href: "/admin/market",
-    icon: Telescope,
-    capability: "acquisition.view",
-  },
-  {
-    key: "research",
-    label: "Research",
-    href: "/admin/research",
-    icon: Library,
-    capability: "corpus.manage",
-  },
-  {
-    key: "prospects",
-    label: "Prospects",
-    href: "/admin/prospects",
-    icon: Route,
-    capability: "acquisition.view",
-  },
-  {
-    key: "acquisition",
-    label: "Acquisition",
-    href: "/admin/acquisition",
-    icon: Signal,
-    capability: "acquisition.view",
-  },
-  {
-    key: "clients",
-    label: "Clients",
-    href: "/admin/clients",
-    icon: Building2,
-    capability: "admin.clients.manage",
-  },
-  {
-    key: "delivery",
-    label: "Delivery load",
-    href: "/admin/delivery",
-    icon: Timer,
-    capability: "admin.view",
-  },
-  {
-    key: "scripts",
-    label: "Scripts",
-    href: "/admin/scripts",
-    icon: ScrollText,
-    capability: "admin.sops",
-  },
-  {
-    key: "queue",
-    label: "Operator queue",
-    href: "/admin/queue",
-    icon: Inbox,
-    capability: "admin.view",
-  },
-  {
-    key: "applications",
-    label: "Applications",
-    href: "/admin/applications",
-    icon: Users,
-    capability: "admin.applications",
-  },
-  {
-    key: "support",
-    label: "Support",
-    href: "/admin/support",
-    icon: LifeBuoy,
-    capability: "admin.support",
-  },
-  { key: "sops", label: "SOPs", href: "/admin/sops", icon: ScrollText, capability: "admin.sops" },
-  { key: "knowledge", label: "Knowledge", href: "/admin/knowledge", icon: BookOpen, capability: "admin.sops" },
-  { key: "system", label: "System", href: "/admin/system", icon: Activity, capability: "admin.view" },
-  {
-    key: "metrics",
-    label: "Business metrics",
-    href: "/admin/metrics",
-    icon: BarChart3,
-    capability: "admin.metrics",
-  },
+/** Admin sections, in the order they appear in the sidebar. */
+export const ADMIN_NAV_GROUPS = ["Daily", "Sales", "Clients", "Reference"] as const;
+export type AdminNavGroup = (typeof ADMIN_NAV_GROUPS)[number];
+
+export const ADMIN_NAV: (NavItem & { group: AdminNavGroup })[] = [
+  { key: "today", label: "Today", href: "/admin", icon: Gauge, capability: "admin.view", group: "Daily" },
+  { key: "kpis", label: "KPIs", href: "/admin/kpis", icon: ListChecks, capability: "acquisition.view", group: "Daily" },
+  { key: "calendar", label: "Calendar", href: "/admin/calendar", icon: Calendar, capability: "acquisition.view", group: "Daily" },
+  { key: "queue", label: "Operator queue", href: "/admin/queue", icon: Inbox, capability: "admin.view", group: "Daily" },
+
+  { key: "prospects", label: "Prospects", href: "/admin/prospects", icon: Route, capability: "acquisition.view", group: "Sales" },
+  { key: "acquisition", label: "Acquisition", href: "/admin/acquisition", icon: Signal, capability: "acquisition.view", group: "Sales" },
+  { key: "market", label: "Market", href: "/admin/market", icon: Telescope, capability: "acquisition.view", group: "Sales" },
+  { key: "research", label: "Research", href: "/admin/research", icon: Library, capability: "corpus.manage", group: "Sales" },
+  { key: "applications", label: "Applications", href: "/admin/applications", icon: Users, capability: "admin.applications", group: "Sales" },
+  { key: "scripts", label: "Scripts", href: "/admin/scripts", icon: ScrollText, capability: "admin.sops", group: "Sales" },
+
+  { key: "clients", label: "Clients", href: "/admin/clients", icon: Building2, capability: "admin.clients.manage", group: "Clients" },
+  { key: "delivery", label: "Delivery load", href: "/admin/delivery", icon: Timer, capability: "admin.view", group: "Clients" },
+  { key: "support", label: "Support", href: "/admin/support", icon: LifeBuoy, capability: "admin.support", group: "Clients" },
+
+  { key: "metrics", label: "Business metrics", href: "/admin/metrics", icon: BarChart3, capability: "admin.metrics", group: "Reference" },
+  { key: "sops", label: "SOPs", href: "/admin/sops", icon: ClipboardList, capability: "admin.sops", group: "Reference" },
+  { key: "knowledge", label: "Knowledge", href: "/admin/knowledge", icon: BookOpen, capability: "admin.sops", group: "Reference" },
+  { key: "system", label: "System", href: "/admin/system", icon: Activity, capability: "admin.view", group: "Reference" },
 ];
 
 /**

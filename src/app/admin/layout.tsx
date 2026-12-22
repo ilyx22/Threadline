@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ROLE_META, metaOf } from "@/lib/domain/enums";
 import { operatorQueue } from "@/lib/data/admin";
 import { logoutAction } from "@/lib/actions/auth";
-import { AdminNav, AdminUserMenu } from "./admin-nav";
+import { AdminMobileNav, AdminSidebarNav, AdminUserMenu } from "./admin-nav";
 
 /**
  * Admin portal shell.
@@ -30,21 +30,34 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="min-h-dvh">
-        <header className="sticky top-0 z-40 border-b border-line bg-base/90 backdrop-blur-md">
-          <div className="flex h-14 items-center gap-4 px-4 lg:px-6">
+      <div className="min-h-dvh lg:pl-60">
+        {/* Sidebar on wide screens: grouped, labelled, always visible. */}
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-line bg-surface lg:flex">
+          <div className="flex h-14 shrink-0 items-center px-5">
             <LogoLink href="/admin" size="sm" suffix="Admin" />
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-2">
+            <AdminSidebarNav navKeys={navKeys} queueCount={queue.total} />
+          </div>
+          <div className="border-t border-line px-5 py-3">
+            <Link href="/app" className="text-[12.5px] text-faint transition-colors hover:text-muted">
+              Client portal →
+            </Link>
+          </div>
+        </aside>
 
-            <AdminNav navKeys={navKeys} queueCount={queue.total} />
-
+        <header className="sticky top-0 z-30 border-b border-line bg-base/90 backdrop-blur-md">
+          <div className="flex h-14 items-center gap-3 px-4 lg:px-8">
+            <div className="flex items-center gap-3 lg:hidden">
+              <LogoLink href="/admin" size="sm" suffix="Admin" />
+            </div>
             <div className="ml-auto flex items-center gap-3">
-              <Link
-                href="/app"
-                className="hidden text-[12.5px] text-faint transition-colors hover:text-muted sm:inline"
-              >
-                Client portal
-              </Link>
-              <Badge tone="accent">{roleLabel}</Badge>
+              <div className="lg:hidden">
+                <AdminMobileNav navKeys={navKeys} queueCount={queue.total} />
+              </div>
+              <span className="hidden sm:inline-flex">
+                <Badge tone="accent">{roleLabel}</Badge>
+              </span>
               <AdminUserMenu
                 name={admin.user.name}
                 email={admin.user.email}
@@ -55,8 +68,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
         </header>
 
-        <main data-app-main className="px-4 py-8 lg:px-6">
-          <div className="mx-auto w-full max-w-[1400px]">{children}</div>
+        <main data-app-main className="px-4 py-6 sm:py-8 lg:px-8">
+          <div className="mx-auto w-full max-w-[1280px]">{children}</div>
         </main>
       </div>
     </TooltipProvider>

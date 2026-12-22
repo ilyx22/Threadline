@@ -21,7 +21,7 @@ const storageOrigin = (() => {
     return "";
   }
 })();
-const csp = [
+const cspWith = (frameSrc: string) => [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
@@ -29,7 +29,7 @@ const csp = [
   "media-src 'self' blob:",
   "font-src 'self' data:",
   `connect-src 'self'${storageOrigin ? ` ${storageOrigin}` : ""}${isProd ? "" : " ws: wss:"}`,
-  "frame-src 'none'",
+  `frame-src ${frameSrc}`,
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -38,6 +38,9 @@ const csp = [
   "worker-src 'self' blob:",
   ...(isProd ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
+const csp = cspWith("'none'");
+/** /admin/calendar embeds the owner's Google Calendar; only that route may frame it. */
+const calendarCsp = cspWith("https://calendar.google.com");
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
@@ -74,7 +77,11 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Later rules override the same key, so this route alone allows the frame.
+      { source: "/admin/calendar", headers: [{ key: "Content-Security-Policy", value: calendarCsp }] },
+    ];
   },
 };
 

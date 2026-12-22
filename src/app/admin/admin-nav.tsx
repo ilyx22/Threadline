@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { KeyRound, LogOut } from "lucide-react";
+import { KeyRound, LogOut, Menu } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Avatar } from "@/components/ui/data";
 import {
@@ -13,51 +13,119 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/menu";
-import { ADMIN_NAV, activeNavKey } from "@/lib/navigation";
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTrigger } from "@/components/ui/dialog";
+import { ADMIN_NAV, ADMIN_NAV_GROUPS, activeNavKey } from "@/lib/navigation";
 
 /**
- * Admin navigation. Receives permitted keys only — icon components cannot cross
- * the server/client boundary, so the definition is rebuilt here.
+ * Admin navigation, grouped (Daily, Sales, Clients, Reference). Receives
+ * permitted keys only — icon components cannot cross the server/client
+ * boundary, so the definition is rebuilt here.
+ *
+ * Desktop: a fixed left sidebar. Phone and tablet: a menu button that opens
+ * the same list in a sheet.
  */
-export function AdminNav({ navKeys, queueCount }: { navKeys: string[]; queueCount: number }) {
+function useNavGroups(navKeys: string[]) {
   const pathname = usePathname();
   const items = React.useMemo(() => ADMIN_NAV.filter((i) => navKeys.includes(i.key)), [navKeys]);
   const active = activeNavKey(pathname, items);
+  const groups = ADMIN_NAV_GROUPS.map((g) => ({ name: g, items: items.filter((i) => i.group === g) })).filter(
+    (g) => g.items.length > 0,
+  );
+  return { groups, active, activeItem: items.find((i) => i.key === active) };
+}
 
+function NavList({
+  navKeys,
+  queueCount,
+  onNavigate,
+}: {
+  navKeys: string[];
+  queueCount: number;
+  onNavigate?: () => void;
+}) {
+  const { groups, active } = useNavGroups(navKeys);
   return (
-    <nav className="flex flex-1 items-center gap-0.5 overflow-x-auto scrollbar-none">
-      {items.map((item) => {
-        const isActive = item.key === active;
-        const Icon = item.icon;
-        return (
-          <Link
-            key={item.key}
-            href={item.href}
-            aria-current={isActive ? "page" : undefined}
-            className={cn(
-              "inline-flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-[12.5px] font-medium transition-colors",
-              isActive ? "bg-raised text-ink" : "text-faint hover:bg-raised/60 hover:text-muted",
-            )}
-          >
-            <Icon
-              className={cn("size-3.5", isActive ? "text-accent" : "text-current")}
-              aria-hidden
-            />
-            <span className="hidden md:inline">{item.label}</span>
-            {item.key === "queue" && queueCount > 0 ? (
-              <span
-                className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[10px] tabular",
-                  isActive ? "bg-accent-soft text-accent" : "bg-elevated text-faint",
-                )}
-              >
-                {queueCount}
-              </span>
-            ) : null}
-          </Link>
-        );
-      })}
+    <nav aria-label="Admin" className="space-y-5">
+      {groups.map((group) => (
+        <div key={group.name}>
+          <p className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wider text-ghost">
+            {group.name}
+          </p>
+          <ul className="space-y-0.5">
+            {group.items.map((item) => {
+              const isActive = item.key === active;
+              const Icon = item.icon;
+              return (
+                <li key={item.key}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] font-medium transition-colors",
+                      isActive ? "bg-raised text-ink" : "text-muted hover:bg-raised/60 hover:text-ink",
+                    )}
+                  >
+                    {isActive ? (
+                      <span
+                        className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent"
+                        aria-hidden
+                      />
+                    ) : null}
+                    <Icon
+                      className={cn("size-4 shrink-0", isActive ? "text-accent" : "text-faint")}
+                      aria-hidden
+                    />
+                    <span className="flex-1 truncate">{item.label}</span>
+                    {item.key === "queue" && queueCount > 0 ? (
+                      <span
+                        className={cn(
+                          "rounded-full px-1.5 py-0.5 text-[10.5px] tabular",
+                          isActive ? "bg-accent-soft text-accent" : "bg-elevated text-faint",
+                        )}
+                      >
+                        {queueCount}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
     </nav>
+  );
+}
+
+/** Left sidebar list for wide screens. */
+export function AdminSidebarNav({ navKeys, queueCount }: { navKeys: string[]; queueCount: number }) {
+  return <NavList navKeys={navKeys} queueCount={queueCount} />;
+}
+
+/** Menu button + sheet for narrow screens; shows the current section's name. */
+export function AdminMobileNav({ navKeys, queueCount }: { navKeys: string[]; queueCount: number }) {
+  const [open, setOpen] = React.useState(false);
+  const { activeItem } = useNavGroups(navKeys);
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex h-9 items-center gap-2 rounded-md border border-line-strong bg-raised px-3 text-[13px] font-medium text-ink"
+          aria-label="Open menu"
+        >
+          <Menu className="size-4" aria-hidden />
+          <span className="max-w-[40vw] truncate">{activeItem?.label ?? "Menu"}</span>
+        </button>
+      </SheetTrigger>
+      <SheetContent side="left" width="max-w-[300px]">
+        <SheetHeader title="Admin" />
+        <SheetBody>
+          <NavList navKeys={navKeys} queueCount={queueCount} onNavigate={() => setOpen(false)} />
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
   );
 }
 

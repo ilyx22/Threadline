@@ -3657,3 +3657,30 @@ model KnowledgeChunk {
 
   @@unique([docId, ordinal])
 }
+
+/// The owner's daily acquisition numbers (KPIs locked 15 Dec 2026). One row
+/// per UK calendar day and KPI key; keys and floors live in src/lib/owner/kpis.ts.
+model OwnerKpiEntry {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  key       String
+  value     Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([date, key])
+  @@index([date])
+}
+
+/// Ticks against the owner's repeating daily routine (src/lib/owner/routine.ts).
+model OwnerRoutineTick {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  key       String
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([date, key])
+  @@index([date])
+}

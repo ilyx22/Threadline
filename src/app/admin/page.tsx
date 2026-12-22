@@ -6,6 +6,7 @@ import {
   Building2,
   CalendarClock,
   Inbox,
+  ListChecks,
   Target,
   Telescope,
 } from "lucide-react";
@@ -20,6 +21,9 @@ import { EmptyState, Notice } from "@/components/ui/feedback";
 import { StatCard } from "@/components/ui/data";
 import { WEDGE_STATE_META, metaOf } from "@/lib/domain/enums";
 import { formatTime, greeting, relativeTime } from "@/lib/utils/dates";
+import { kpiValues } from "@/lib/data/owner-kpis";
+import { KPIS, ukToday, weekResult } from "@/lib/owner/kpis";
+import { RoutinePanel } from "./_components/routine-panel";
 
 export const metadata: Metadata = { title: "Today" };
 
@@ -42,36 +46,44 @@ export default async function TodayPage() {
   // rather than an empty version of a page that is not theirs.
   if (!sees) return <DeliveryOnly />;
 
-  const [view, clients] = await Promise.all([cockpit(), listClients()]);
+  const today = ukToday();
+  const [view, clients, values] = await Promise.all([cockpit(), listClients(), kpiValues(today)]);
+  const kpisEntered = KPIS.filter((k) => values[today]?.[k.key] !== undefined).length;
+  const kpisBelow = KPIS.filter((k) => weekResult(k, today, values).status === "below").length;
   const { plan, quota } = { plan: view.plan, quota: view.plan.quota };
   const needsAttention = clients.filter((c) => c.alerts.length > 0 || c.health < 70);
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-section">{greeting()}</h1>
-          <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
+          <p className="text-eyebrow text-faint">Today</p>
+          <h1 className="text-section mt-1">{greeting()}</h1>
+          <p className="mt-2 text-[14px] text-muted">
             {view.actions.length === 0
-              ? "Nothing is waiting on you. That is either a quiet day or an empty pipeline — the acquisition page will tell you which."
-              : `${view.actions.length} ${view.actions.length === 1 ? "record needs" : "records need"} you, in the order they are worth doing.`}
+              ? "Nothing is waiting on you."
+              : `${view.actions.length} ${view.actions.length === 1 ? "record needs" : "records need"} you, most urgent first.`}
+            {" "}
+            <Link href="/admin/kpis" className="text-ink underline-offset-2 hover:underline">
+              {kpisEntered}/{KPIS.length} numbers in
+              {kpisBelow > 0 ? `, ${kpisBelow} below floor this week` : ""}
+            </Link>
+            .
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <ButtonLink href="/admin/prospects" variant="secondary" icon={ArrowRight}>
-            All prospects
+            Prospects
           </ButtonLink>
-          <ButtonLink href="/admin/acquisition" variant="accent" icon={Target}>
-            Acquisition
+          <ButtonLink href="/admin/kpis" variant="accent" icon={ListChecks}>
+            Enter today&rsquo;s numbers
           </ButtonLink>
         </div>
       </header>
 
       {view.breaches.length > 0 ? (
-        <Notice tone="warning" title="Records with no next action">
-          {view.breaches.length}{" "}
-          {view.breaches.length === 1 ? "record is" : "records are"} active without a next action or
-          a date, so nothing will surface them again:{" "}
+        <Notice tone="warning" title={`${view.breaches.length} active ${view.breaches.length === 1 ? "record has" : "records have"} no next action`}>
+          Give each a next step and a date:{" "}
           {view.breaches.slice(0, 4).map((b) => b.label).join(", ")}
           {view.breaches.length > 4 ? ` and ${view.breaches.length - 4} more` : ""}.
         </Notice>
@@ -118,7 +130,7 @@ export default async function TodayPage() {
           </div>
 
           {quota.warning ? (
-            <Notice tone="warning" title="The arithmetic is telling you something">
+            <Notice tone="warning" title="Pace check">
               {quota.warning}
             </Notice>
           ) : null}
@@ -129,32 +141,35 @@ export default async function TodayPage() {
             measured rates look identical on screen, and only one of them is
             evidence.
           */}
-          <p className="text-[12px] leading-relaxed text-faint">
+          <p className="text-[12px] text-faint">
             {plan.measured.ok
               ? plan.measured.containsAssumption
-                ? "Derived from recorded rates, one of which is still assumed. A direction, not a forecast."
-                : "Derived entirely from Threadline's own recorded rates."
-              : "Derived from the target's planning assumptions — there is not enough recorded data to project from yet. Treat it as a starting volume, not a forecast."}
+                ? "From recorded rates (one still assumed)."
+                : "From recorded rates."
+              : "From planning assumptions until there is enough recorded data."}
           </p>
         </section>
       ) : (
-        <Notice tone="info" title="No acquisition target set">
-          Without a target there is no daily number, and without a daily number the honest answer
-          to &ldquo;is that enough outreach?&rdquo; is that nobody knows.{" "}
-          <Link href="/admin/acquisition" className="underline underline-offset-2">
-            Set one
-          </Link>
-          .
+        <Notice
+          tone="info"
+          title="No acquisition target set"
+          action={
+            <ButtonLink href="/admin/acquisition" variant="secondary" size="sm" icon={Target}>
+              Set target
+            </ButtonLink>
+          }
+        >
+          A target gives you a daily first-touch number.
         </Notice>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-6">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-8">
           {view.groups.length === 0 ? (
             <EmptyState
               icon={Inbox}
               title="No prospect work is due"
-              description="Either everything is dated for later, or there is nothing in the pipeline. Both are worth knowing; only one is good."
+              description="Everything is dated for later, or the pipeline is empty."
               action={
                 <ButtonLink href="/admin/prospects" variant="secondary">
                   Open prospects
@@ -201,6 +216,8 @@ export default async function TodayPage() {
         </div>
 
         <aside className="space-y-6">
+          <RoutinePanel showLink />
+
           {view.callsToday.length > 0 ? (
             <Card accent>
               <CardHeader title="Calls today" />
@@ -240,17 +257,15 @@ export default async function TodayPage() {
                     </span>
                   </div>
                   {!view.wedge.frozen ? (
-                    <p className="text-[12px] leading-relaxed text-muted">
-                      Not frozen. Scaled acquisition against an unfrozen hypothesis produces a
-                      result nobody can read.
+                    <p className="text-[12px] leading-relaxed text-warning">
+                      Not frozen yet. Freeze it before scaling outreach.
                     </p>
                   ) : null}
                 </Link>
               ) : (
                 <div className="space-y-2">
                   <p className="text-[12.5px] leading-relaxed text-muted">
-                    No wedge is active. &ldquo;Expert-led B2B&rdquo; is the umbrella category, not
-                    a market you can write a first line to.
+                    No wedge is active. Pick one market to write to.
                   </p>
                   <ButtonLink href="/admin/market" variant="secondary" size="sm" icon={Telescope}>
                     Choose one
@@ -293,7 +308,7 @@ export default async function TodayPage() {
             <Card>
               <CardHeader
                 title="Measurement"
-                description="Whether the results can prove anything, checked before anyone interprets them."
+                description="Can the results prove anything yet?"
               />
               <CardBody className="space-y-2.5">
                 {view.results.slice(0, 5).map((alert, i) => (
