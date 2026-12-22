@@ -106,3 +106,27 @@ export async function adminSearchAction(
     ...orgs.map((o) => ({ id: o.id, title: o.name, subtitle: "client", href: `/admin/clients/${o.id}`, group: "Clients" })),
   ];
 }
+
+const clientTargetSchema = z.object({
+  clients: z.coerce.number().int("Whole numbers only.").min(1, "At least 1.").max(50),
+});
+
+/** The monthly new-client goal behind "Numbers you need" (Acquisition page). */
+export async function saveClientTargetAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return guarded(async () => {
+    await requireInternalStrict("acquisition.manage");
+    const { clients } = parseForm(clientTargetSchema, formData);
+    const date = ymdToDate("2000-01-01");
+    const key = "setting.clients_per_month";
+    await prisma.ownerKpiEntry.upsert({
+      where: { date_key: { date, key } },
+      create: { date, key, value: clients },
+      update: { value: clients },
+    });
+    revalidatePath("/admin/acquisition");
+    return okVoid("Goal saved");
+  });
+}

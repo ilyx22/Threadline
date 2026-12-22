@@ -9,23 +9,23 @@ type Size = "xs" | "sm" | "md" | "lg";
 const VARIANTS: Record<Variant, string> = {
   // Primary is warm-white on dark: confident without spending the accent colour.
   primary:
-    "bg-ink text-[color:var(--color-base)] hover:bg-white disabled:hover:bg-ink shadow-sm font-medium",
+    "bg-ink text-on-ink hover:bg-ink-hover disabled:hover:bg-ink shadow-sm font-medium",
   // Accent is reserved for the single most important action on a screen.
   accent:
-    "bg-accent text-[color:var(--color-base)] hover:bg-accent-bright disabled:hover:bg-accent shadow-sm font-medium",
+    "bg-accent text-on-accent hover:bg-accent-bright disabled:hover:bg-accent shadow-sm font-medium",
   secondary:
-    "bg-raised text-ink border border-line-strong hover:bg-[#242b32] hover:border-[#3c454f]",
-  outline: "border border-line-strong text-ink hover:bg-raised hover:border-[#3c454f]",
+    "bg-raised text-ink border border-line-strong hover:bg-raised-hover hover:border-line-hover",
+  outline: "border border-line-strong text-ink hover:bg-raised hover:border-line-hover",
   ghost: "text-muted hover:text-ink hover:bg-raised",
   danger: "bg-negative/90 text-white hover:bg-negative border border-negative/40",
   link: "text-accent hover:text-accent-bright underline-offset-4 hover:underline p-0 h-auto",
 };
 
 const SIZES: Record<Size, string> = {
-  xs: "h-7 px-2.5 text-[12px] gap-1.5 rounded-md",
-  sm: "h-8 px-3 text-[13px] gap-1.5 rounded-md",
-  md: "h-9.5 px-4 text-sm gap-2 rounded-md",
-  lg: "h-11 px-5 text-[15px] gap-2 rounded-lg",
+  xs: "h-7 px-2.5 text-[12px] gap-1.5 rounded-(--radius-button)",
+  sm: "h-8 px-3 text-[13px] gap-1.5 rounded-(--radius-button)",
+  md: "h-9.5 px-4 text-sm gap-2 rounded-(--radius-button)",
+  lg: "h-11 px-5 text-[15px] gap-2 rounded-(--radius-button-lg)",
 };
 
 const BASE =

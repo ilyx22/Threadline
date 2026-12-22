@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CornerDownLeft, FileText, Loader2, PenLine, Plus, Search, Send } from "lucide-react";
+import { CornerDownLeft, FileText, Loader2, Moon, PenLine, Plus, Search, Send, Sun } from "lucide-react";
+import { useAdminTheme } from "./theme-root";
 import { cn } from "@/lib/utils/cn";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/data";
@@ -15,6 +16,8 @@ type Row = {
   label: string;
   group: string;
   href: string;
+  /** An action that runs instead of navigating (e.g. switching day/night). */
+  run?: () => void;
   icon?: React.ElementType;
   subtitle?: string;
   keywords?: string;
@@ -26,6 +29,7 @@ type Row = {
  */
 export function AdminCommandMenu({ navKeys, canSearch }: { navKeys: string[]; canSearch: boolean }) {
   const router = useRouter();
+  const [theme, toggleTheme] = useAdminTheme();
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState<Row[]>([]);
@@ -52,8 +56,17 @@ export function AdminCommandMenu({ navKeys, canSearch }: { navKeys: string[]; ca
       href: i.href,
       icon: i.icon,
     }));
+    actions.push({
+      key: "a-theme",
+      label: theme === "dark" ? "Switch to day mode" : "Switch to night mode",
+      group: "Actions",
+      href: "#",
+      run: toggleTheme,
+      icon: theme === "dark" ? Sun : Moon,
+      keywords: "theme dark light night day mode",
+    });
     return [...actions, ...pages];
-  }, [navKeys]);
+  }, [navKeys, theme, toggleTheme]);
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -107,9 +120,10 @@ export function AdminCommandMenu({ navKeys, canSearch }: { navKeys: string[]; ca
 
   React.useEffect(() => setIndex(0), [rows.length]);
 
-  const go = (href: string) => {
+  const go = (row: Row) => {
     setOpen(false);
-    router.push(href);
+    if (row.run) row.run();
+    else router.push(row.href);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -122,7 +136,7 @@ export function AdminCommandMenu({ navKeys, canSearch }: { navKeys: string[]; ca
     } else if (e.key === "Enter") {
       e.preventDefault();
       const row = rows[index];
-      if (row) go(row.href);
+      if (row) go(row);
     }
   };
 
@@ -137,7 +151,7 @@ export function AdminCommandMenu({ navKeys, canSearch }: { navKeys: string[]; ca
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-9 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-[12.5px] text-faint transition-colors hover:border-line-strong hover:text-muted sm:min-w-[260px]"
+        className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-elevated px-4 shadow-sm text-[12.5px] text-faint transition-colors hover:border-line-strong hover:text-muted sm:min-w-[260px]"
         aria-label="Search and quick actions"
       >
         <Search className="size-4" aria-hidden />
@@ -175,7 +189,7 @@ export function AdminCommandMenu({ navKeys, canSearch }: { navKeys: string[]; ca
                       type="button"
                       data-row={i}
                       onMouseEnter={() => setIndex(i)}
-                      onClick={() => go(row.href)}
+                      onClick={() => go(row)}
                       className={cn(
                         "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-[13px] transition-colors",
                         i === index ? "bg-raised text-ink" : "text-muted",

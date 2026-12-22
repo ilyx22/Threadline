@@ -1,0 +1,183 @@
+/* ==========================================================================
+   Admin light theme — the marketing v9 "Birdhouse" system (see not-found.tsx
+   and src/styles/marketing-v9): pale canvas, white panels, Instrument Serif
+   titles, pill buttons, pastel tiles.
+
+   Scoped to .admin-theme, which the admin layout puts on its wrapper and on
+   <html> while an admin page is open (so dialogs, sheets and toasts rendered
+   in portals match). The client workspace (/app) never carries the class and
+   keeps the dark tokens from globals.css.
+
+   Contrast: ink, muted and faint all pass WCAG AA on white and on the canvas.
+   ========================================================================== */
+
+.admin-theme {
+  color-scheme: light;
+
+  --color-base: #e8f1f8;
+  --color-surface: #f3f7fb;
+  --color-elevated: #ffffff;
+  --color-raised: #edf2f8;
+  --color-overlay: rgba(16, 26, 51, 0);
+
+  --color-line: #dbe3ec;
+  --color-line-strong: #c5d1de;
+  --color-line-soft: #e9eef4;
+
+  --color-ink: #17233a;
+  --color-muted: #3b475e;
+  --color-faint: #56617a;
+  --color-ghost: #6b768a;
+
+  --color-accent: #1f63d6;
+  --color-accent-bright: #164ba6;
+  --color-accent-dim: #5a86d8;
+  --color-accent-soft: rgba(31, 99, 214, 0.09);
+  --color-accent-line: rgba(31, 99, 214, 0.32);
+
+  --color-positive: #18794e;
+  --color-positive-soft: #dcf3e6;
+  --color-negative: #b42318;
+  --color-negative-soft: #fde6e2;
+  --color-warning: #94590a;
+  --color-warning-soft: #fff1cc;
+  --color-info: #1f63d6;
+  --color-info-soft: #dbeaf7;
+
+  --color-hover: #f7fafd;
+  --color-raised-hover: #e2eaf3;
+  --color-line-hover: #a9b8c9;
+  --color-ink-hover: #101a33;
+  --color-on-ink: #ffffff;
+  --color-on-accent: #ffffff;
+
+  --radius-md: 10px;
+  --radius-lg: 18px;
+  --radius-button: 999px;
+  --radius-button-lg: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(23, 35, 58, 0.05), 0 10px 28px -20px rgba(23, 35, 58, 0.28);
+  --shadow-md: 0 6px 24px -10px rgba(23, 35, 58, 0.22);
+  --shadow-lg: 0 22px 54px -18px rgba(23, 35, 58, 0.3);
+  --shadow-pop: 0 28px 70px -20px rgba(16, 26, 51, 0.35);
+
+  /* Channel pastels (KPI groups): tile background, then a readable ink. */
+  --ch-instagram: #ffe4d6;
+  --ch-instagram-ink: #8a3412;
+  --ch-linkedin: #dbeaf7;
+  --ch-linkedin-ink: #164ba6;
+  --ch-dream100: #e6ddfa;
+  --ch-dream100-ink: #553a9e;
+  --ch-calls: #fff0c2;
+  --ch-calls-ink: #7a5200;
+  --ch-sales: #d9f0e3;
+  --ch-sales-ink: #1d6b45;
+  --ch-content: #fbe1ec;
+  --ch-content-ink: #8c2357;
+  --ch-email: #d6f1ef;
+  --ch-email-ink: #115e5a;
+
+  background-color: var(--color-base);
+  color: var(--color-ink);
+}
+
+/* Night mode: the same system after dark. Warm near-black canvas, lifted
+   cards, the same serif, muted channel pastels. Chosen with the sun/moon
+   toggle or Ctrl+K; stored in localStorage and the tl_admin_theme cookie. */
+.admin-theme[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-base: #15130f;
+  --color-surface: #1a1814;
+  --color-elevated: #211e19;
+  --color-raised: #2a2620;
+  --color-overlay: rgba(0, 0, 0, 0);
+
+  --color-line: #322e27;
+  --color-line-strong: #433e35;
+  --color-line-soft: #29261f;
+
+  --color-ink: #f3efe6;
+  --color-muted: #cdc6b8;
+  --color-faint: #a8a092;
+  --color-ghost: #8e8679;
+
+  --color-accent: #8ab2f2;
+  --color-accent-bright: #aac7f6;
+  --color-accent-dim: #5a7fbf;
+  --color-accent-soft: rgba(138, 178, 242, 0.13);
+  --color-accent-line: rgba(138, 178, 242, 0.36);
+
+  --color-positive: #6fcf9a;
+  --color-positive-soft: rgba(111, 207, 154, 0.14);
+  --color-negative: #f28b7f;
+  --color-negative-soft: rgba(242, 139, 127, 0.14);
+  --color-warning: #f0be5c;
+  --color-warning-soft: rgba(240, 190, 92, 0.14);
+  --color-info: #8ab2f2;
+  --color-info-soft: rgba(138, 178, 242, 0.14);
+
+  --color-hover: #26231d;
+  --color-raised-hover: #343028;
+  --color-line-hover: #5c564b;
+  --color-ink-hover: #ffffff;
+  --color-on-ink: #15130f;
+  --color-on-accent: #10141c;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px -20px rgba(0, 0, 0, 0.6);
+  --shadow-md: 0 6px 24px -10px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 22px 54px -18px rgba(0, 0, 0, 0.65);
+  --shadow-pop: 0 28px 70px -20px rgba(0, 0, 0, 0.75);
+
+  --ch-instagram: #3b2a21;
+  --ch-instagram-ink: #f6bfa2;
+  --ch-linkedin: #1f2c3f;
+  --ch-linkedin-ink: #a9c8f2;
+  --ch-dream100: #2c2540;
+  --ch-dream100-ink: #cbbbf2;
+  --ch-calls: #3a3120;
+  --ch-calls-ink: #f2d38a;
+  --ch-sales: #1f3328;
+  --ch-sales-ink: #9fdcb9;
+  --ch-content: #3a2230;
+  --ch-content-ink: #f2b3cf;
+  --ch-email: #1d3533;
+  --ch-email-ink: #98dcd5;
+}
+
+.admin-theme body {
+  background-color: var(--color-base);
+}
+
+.admin-theme [data-app-main] .grid > * {
+  color-scheme: light;
+}
+
+.admin-theme[data-theme="dark"] div[data-state="open"][class*="backdrop-blur"] {
+  background-color: rgba(0, 0, 0, 0.55);
+}
+
+.admin-theme ::selection {
+  background: rgba(31, 99, 214, 0.18);
+}
+
+/* Titles in the site's editorial serif (Instrument Serif, regular weight). */
+.admin-theme .text-section,
+.admin-theme .text-hero {
+  font-family: var(--font-editorial), "Iowan Old Style", Georgia, serif;
+  font-variation-settings: normal;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  line-height: 1.02;
+}
+.admin-theme .text-section {
+  font-size: clamp(2.1rem, 3.4vw, 3rem);
+}
+.admin-theme .text-hero {
+  font-size: clamp(2.4rem, 4.6vw, 3.8rem);
+}
+
+/* Dialog overlay: a soft navy veil instead of black. */
+.admin-theme div[data-state="open"][class*="backdrop-blur"] {
+  background-color: rgba(16, 26, 51, 0.28);
+}

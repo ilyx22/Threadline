@@ -57,7 +57,9 @@ describe("owner KPI floors", () => {
   it("judges reply KPIs as a share of their base", () => {
     const values: Values = { "2027-01-04": { li_dms: 100, li_replies: 5 } };
     assert.equal(weekResult(def("li_replies"), "2027-01-04", values).status, "on_floor");
-    values["2027-01-04"].li_replies = 4;
+    values["2027-01-04"].li_replies = 4; // 4% against a 5% floor: within 20%
+    assert.equal(weekResult(def("li_replies"), "2027-01-04", values).status, "close");
+    values["2027-01-04"].li_replies = 3;
     assert.equal(weekResult(def("li_replies"), "2027-01-04", values).status, "below");
     assert.equal(weekResult(def("li_replies"), "2027-01-05", {}).status, "no_data");
   });

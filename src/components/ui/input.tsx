@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils/cn";
 const FIELD_BASE =
   "w-full rounded-md border border-line-strong bg-surface text-ink placeholder:text-ghost " +
   "transition-colors duration-150 " +
-  "hover:border-[#3c454f] " +
+  "hover:border-line-hover " +
   "focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20 " +
   "disabled:cursor-not-allowed disabled:opacity-50 " +
   "aria-[invalid=true]:border-negative/60 aria-[invalid=true]:ring-negative/20";

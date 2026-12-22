@@ -10,6 +10,10 @@ import { operatorQueue } from "@/lib/data/admin";
 import { logoutAction } from "@/lib/actions/auth";
 import { AdminMobileNav, AdminSidebarNav, AdminUserMenu } from "./admin-nav";
 import { AdminCommandMenu } from "./command-menu";
+import { cookies } from "next/headers";
+import { AdminThemeRoot, ThemeToggle } from "./theme-root";
+import { ADMIN_ROOT_ID, ADMIN_THEME_BOOT, ADMIN_THEME_COOKIE, parseAdminTheme } from "@/lib/owner/admin-theme";
+import "./admin-theme.css";
 
 /**
  * Admin portal shell.
@@ -23,6 +27,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const navKeys = ADMIN_NAV.filter((item) => can(admin.role, item.capability)).map((i) => i.key);
   const roleLabel = metaOf(ROLE_META, admin.role).label;
+  // Day (default) or night. The cookie lets the server render the saved
+  // choice, so there is no flash; with no cookie, a tiny script picks the
+  // saved localStorage value or the system preference before first paint.
+  const savedTheme = parseAdminTheme((await cookies()).get(ADMIN_THEME_COOKIE)?.value);
 
   async function logout() {
     "use server";
@@ -31,37 +39,42 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="min-h-dvh lg:pl-60">
+      <div id={ADMIN_ROOT_ID} data-theme={savedTheme ?? "light"} className="admin-theme min-h-dvh bg-base text-ink lg:pl-64">
+        {savedTheme ? null : <script dangerouslySetInnerHTML={{ __html: ADMIN_THEME_BOOT }} />}
+        <AdminThemeRoot />
         {/* Sidebar on wide screens: grouped, labelled, always visible. */}
-        <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-line bg-surface lg:flex">
-          <div className="flex h-14 shrink-0 items-center px-5">
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-base lg:flex">
+          <div className="flex h-16 shrink-0 items-center px-6">
             <LogoLink href="/admin" size="sm" suffix="Admin" />
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-2">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-2">
             <AdminSidebarNav navKeys={navKeys} queueCount={queue.total} />
           </div>
-          <div className="border-t border-line px-5 py-3">
+          <div className="px-6 py-4">
             <Link href="/app" className="text-[12.5px] text-faint transition-colors hover:text-muted">
               Client portal →
             </Link>
           </div>
         </aside>
 
-        <header className="sticky top-0 z-30 border-b border-line bg-base/90 backdrop-blur-md">
-          <div className="flex h-14 items-center gap-3 px-4 lg:px-8">
-            <div className="flex items-center gap-3 lg:hidden">
+        <header className="sticky top-0 z-30 bg-base/85 backdrop-blur-md">
+          <div className="flex h-16 items-center gap-2 px-4 sm:gap-3 lg:px-8">
+            <div className="flex min-w-0 shrink items-center gap-3 overflow-hidden lg:hidden">
               <LogoLink href="/admin" size="sm" suffix="Admin" />
             </div>
             <div className="hidden lg:block">
               <AdminCommandMenu navKeys={navKeys} canSearch={can(admin.role, "acquisition.view")} />
             </div>
-            <div className="ml-auto flex items-center gap-3">
+            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
               <div className="lg:hidden">
                 <AdminCommandMenu navKeys={navKeys} canSearch={can(admin.role, "acquisition.view")} />
               </div>
               <div className="lg:hidden">
                 <AdminMobileNav navKeys={navKeys} queueCount={queue.total} />
               </div>
+              <span className="hidden sm:inline-flex">
+                <ThemeToggle />
+              </span>
               <span className="hidden sm:inline-flex">
                 <Badge tone="accent">{roleLabel}</Badge>
               </span>

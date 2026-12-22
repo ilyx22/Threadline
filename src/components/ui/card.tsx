@@ -12,7 +12,7 @@ export function Card({
       className={cn(
         "rounded-lg border border-line bg-elevated shadow-sm",
         interactive &&
-          "transition-colors duration-150 hover:border-line-strong hover:bg-[#181d23]",
+          "transition-colors duration-150 hover:border-line-strong hover:bg-hover",
         accent && "border-accent-line",
         className,
       )}

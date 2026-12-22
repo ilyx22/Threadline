@@ -21,8 +21,8 @@ export function PageHeader({
   return (
     <header className={cn("flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="min-w-0">
-        {eyebrow ? <p className="text-eyebrow text-faint">{eyebrow}</p> : null}
-        <h1 className={cn("text-section", eyebrow && "mt-1")}>{title}</h1>
+        {eyebrow ? <p className="font-serif text-[18px] italic text-accent">{eyebrow}</p> : null}
+        <h1 className={cn("text-section", eyebrow && "mt-0.5")}>{title}</h1>
         {description ? <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

@@ -16,6 +16,9 @@ import { audienceToCallRatio, DEMAND_SOURCE_LABELS, funnelSteps } from "@/lib/do
 import { formatDate, toDateInput } from "@/lib/utils/dates";
 import { percent } from "@/lib/utils/format";
 import { ReviewForm, TargetButton } from "./acquisition-client";
+import { PageHeader } from "@/components/admin/page-header";
+import { acquisitionOverview } from "@/lib/data/acquisition-overview";
+import { ChannelWeek, NumbersYouNeed } from "./overview";
 
 export const metadata: Metadata = { title: "Acquisition" };
 
@@ -33,27 +36,23 @@ export default async function AcquisitionPage() {
   await requireInternal("acquisition.view");
 
   const weekStart = currentWeekStart();
-  const [plan, channels, reviews, thisWeek] = await Promise.all([
+  const [plan, channels, reviews, thisWeek, overview] = await Promise.all([
     acquisitionPlan(),
     channelBreakdown({ start: new Date(Date.now() - 90 * 86_400_000), end: new Date() }),
     latestReviews(),
     weekCounts(weekStart),
+    acquisitionOverview(),
   ]);
 
   const projection = plan.measured.ok ? plan.measured : plan.assumed;
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl">
-          <h1 className="text-section">Acquisition</h1>
-          <p className="mt-2 text-[14px] leading-relaxed text-muted">
-            How much activity the target actually requires, derived from Threadline&apos;s own
-            recorded rates. Channel-agnostic by construction: a platform is one component of an
-            acquisition system, not the system.
-          </p>
-        </div>
-        <TargetButton
+      <PageHeader
+        eyebrow="Acquisition"
+        title="What it takes"
+        description="Your goal, the numbers it needs, and this week by channel."
+        actions={<TargetButton
           target={
             plan.target
               ? {
@@ -64,13 +63,23 @@ export default async function AcquisitionPage() {
                 }
               : null
           }
-        />
-      </header>
+        />}
+      />
+
+      <NumbersYouNeed overview={overview} />
+
+      <ChannelWeek overview={overview} />
+
+      <details className="group rounded-[18px] border border-line bg-elevated shadow-sm">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+          <span className="font-serif text-[22px] text-ink">Details</span>
+          <span className="text-[12.5px] text-faint">Target maths, conversion table, demand sources, weekly review</span>
+        </summary>
+        <div className="space-y-8 border-t border-line px-5 py-6">
 
       {!plan.target ? (
         <Notice tone="info" title="No target set">
-          Without a target there is no arithmetic and no daily number, and the honest answer to
-          &ldquo;was that enough outreach?&rdquo; is that nobody knows.
+          Set one to get a daily first-touch number.
         </Notice>
       ) : (
         <>
@@ -105,7 +114,7 @@ export default async function AcquisitionPage() {
           </section>
 
           {plan.quota?.warning ? (
-            <Notice tone="warning" title="Diagnose rather than grind">
+            <Notice tone="warning" title="Pace check">
               {plan.quota.warning}
             </Notice>
           ) : null}
@@ -121,7 +130,7 @@ export default async function AcquisitionPage() {
             />
             <RatesCard
               title="From the planning assumptions"
-              description="Used until there is enough real data. Every rate here is a guess and is labelled as one."
+              description="Used until there is enough real data."
               projection={plan.assumed}
             />
           </section>
@@ -131,7 +140,7 @@ export default async function AcquisitionPage() {
       <section>
         <SectionHeading
           title="The funnel"
-          description="Every count derived from records rather than recalled. Steps with too little data to judge are marked, because a rate over three observations is arithmetic rather than evidence. The lowest conversion is flagged as a place to look — whether it is the constraint is a judgement, not arithmetic."
+          description="Counted from records. Thin steps are marked."
         />
         <div className="overflow-hidden rounded-lg border border-line bg-elevated">
           <Table>
@@ -176,7 +185,7 @@ export default async function AcquisitionPage() {
         <Card>
           <CardHeader
             title="Effort and demand source"
-            description="Targeted prospects, every recorded touch, and where each win's demand came from. Content-sourced and content-assisted are counted separately."
+            description="Effort, and where each win came from."
           />
           <CardBody className="space-y-2 text-[12.5px]">
             <div className="flex justify-between"><span className="text-muted">Targeted (added to the list)</span><span className="tabular text-ink">{plan.counts.targeted ?? 0}</span></div>
@@ -195,7 +204,7 @@ export default async function AcquisitionPage() {
         <Card>
           <CardHeader
             title="Audience to calls"
-            description="A diagnostic, not a target. Compare it with earlier periods of this business, not with another business's ratio."
+            description="Compare with your own earlier periods only."
           />
           <CardBody className="space-y-2 text-[12.5px]">
             {(() => {
@@ -218,7 +227,7 @@ export default async function AcquisitionPage() {
         <section>
           <SectionHeading
             title="By channel"
-            description="Kept separate rather than blended. Warm referrals, cold outreach and inbound convert differently, and an average describes none of them."
+            description="Prospect records, last 90 days."
           />
           <div className="grid gap-4 md:grid-cols-2">
             {channels.map((row) => (
@@ -247,7 +256,7 @@ export default async function AcquisitionPage() {
         <Card>
           <CardHeader
             title="Weekly control loop"
-            description="Freeze the counts, find the first broken conversion, change one meaningful variable, and write down what you expect. Then leave it alone for a week."
+            description="Find the broken step, change one thing, note what you expect."
           />
           <CardBody>
             <ReviewForm
@@ -266,7 +275,7 @@ export default async function AcquisitionPage() {
               <EmptyState
                 compact
                 title="No reviews yet"
-                description="The first one is worth writing even when the counts are small — it is the baseline everything after is compared to."
+                description="Write the first one now; it is your baseline."
               />
             ) : (
               <ul className="space-y-3">
@@ -297,6 +306,8 @@ export default async function AcquisitionPage() {
           </CardBody>
         </Card>
       </section>
+        </div>
+      </details>
     </div>
   );
 }

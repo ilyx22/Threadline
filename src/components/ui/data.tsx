@@ -83,7 +83,7 @@ export function StatCard({
   const classes = cn(
     "rounded-lg border bg-elevated p-4",
     emphasis ? "border-accent-line" : "border-line",
-    href && "transition-colors hover:border-line-strong hover:bg-[#181d23]",
+    href && "transition-colors hover:border-line-strong hover:bg-hover",
     className,
   );
 

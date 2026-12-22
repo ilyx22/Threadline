@@ -58,7 +58,7 @@ export default async function TodayPage() {
 
   const today = ukToday();
   const [view, clients, values] = await Promise.all([cockpit(), listClients(), kpiValues(today)]);
-  const kpisBelow = KPIS.filter((k) => weekResult(k, today, values).status === "below").length;
+  const kpisBelow = KPIS.filter((k) => ["below", "close"].includes(weekResult(k, today, values).status)).length;
   const { plan, quota } = { plan: view.plan, quota: view.plan.quota };
   const needsAttention = clients.filter((c) => c.alerts.length > 0 || c.health < 70);
 

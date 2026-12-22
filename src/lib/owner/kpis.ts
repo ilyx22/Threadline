@@ -233,7 +233,17 @@ function sum(values: Values, key: KpiKey, days: string[]): number {
   return days.reduce((t, d) => t + (values[d]?.[key] ?? 0), 0);
 }
 
-export type WeekStatus = "on_floor" | "below" | "no_floor" | "no_data";
+/** "close" = under the floor but within 20% of it (amber); still a miss for the Friday rule. */
+export type WeekStatus = "on_floor" | "close" | "below" | "no_floor" | "no_data";
+
+/** Within this share of the floor counts as close rather than below. */
+export const CLOSE_SHARE = 0.8;
+
+function grade(actual: number, floor: number): WeekStatus {
+  const eps = 1e-9; // 4/100 against 5% × 0.8 must not lose to floating point
+  if (actual >= floor - eps) return "on_floor";
+  return actual >= floor * CLOSE_SHARE - eps ? "close" : "below";
+}
 
 export type WeekResult = {
   total: number;
@@ -267,7 +277,7 @@ export function weekResult(def: KpiDef, ymd: string, values: Values): WeekResult
     const floorWeek = floorOf(days);
     const floorToDate = floorOf(counted);
     let status: WeekStatus = "no_floor";
-    if (floorToDate !== null && floorToDate > 0) status = total >= floorToDate ? "on_floor" : "below";
+    if (floorToDate !== null && floorToDate > 0) status = grade(total, floorToDate);
     else if (floorWeek !== null) status = "no_data";
     return { total, floorToDate, floorWeek, rate: null, base: null, status };
   }
@@ -284,7 +294,7 @@ export function weekResult(def: KpiDef, ymd: string, values: Values): WeekResult
     floorWeek: null,
     rate,
     base,
-    status: rate >= def.floorRate ? "on_floor" : "below",
+    status: grade(rate, def.floorRate),
   };
 }
 
@@ -298,7 +308,8 @@ export function belowTwoWeeksRunning(def: KpiDef, ymd: string, values: Values): 
   // Evaluate last week as if its Sunday had been entered, so the full week counts.
   const lastValues: Values = { ...values, [lastSunday]: { ...values[lastSunday], [def.key]: values[lastSunday]?.[def.key] ?? 0 } };
   const lastWeek = weekResult(def, lastSunday, lastValues);
-  return thisWeek.status === "below" && lastWeek.status === "below";
+  const missed = (s: WeekStatus) => s === "below" || s === "close";
+  return missed(thisWeek.status) && missed(lastWeek.status);
 }
 
 export function formatRate(rate: number): string {

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/menu";
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTrigger } from "@/components/ui/dialog";
 import { ADMIN_NAV, ADMIN_NAV_GROUPS, activeNavKey } from "@/lib/navigation";
+import { ThemeToggle } from "./theme-root";
 
 /**
  * Admin navigation, grouped (Daily, Sales, Clients, Reference). Receives
@@ -59,16 +60,10 @@ function NavList({
                     onClick={onNavigate}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] font-medium transition-colors",
-                      isActive ? "bg-raised text-ink" : "text-muted hover:bg-raised/60 hover:text-ink",
+                      "relative flex items-center gap-2.5 rounded-full px-3.5 py-2 text-[14px] font-medium transition-colors",
+                      isActive ? "bg-elevated text-ink shadow-sm" : "text-muted hover:bg-elevated/60 hover:text-ink",
                     )}
                   >
-                    {isActive ? (
-                      <span
-                        className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent"
-                        aria-hidden
-                      />
-                    ) : null}
                     <Icon
                       className={cn("size-4 shrink-0", isActive ? "text-accent" : "text-faint")}
                       aria-hidden
@@ -93,9 +88,7 @@ function NavList({
         if (group.name !== "More") {
           return (
             <div key={group.name}>
-              <p className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wider text-ghost">
-                {group.name}
-              </p>
+              <p className="mb-1.5 px-3.5 font-serif text-[15px] italic text-faint">{group.name}</p>
               {list}
             </div>
           );
@@ -104,9 +97,9 @@ function NavList({
         const holdsActive = group.items.some((i) => i.key === active);
         return (
           <details key={group.name} open={holdsActive} className="group/more">
-            <summary className="mb-1 flex cursor-pointer list-none items-center gap-1.5 rounded px-2.5 text-[11px] font-medium uppercase tracking-wider text-ghost hover:text-faint [&::-webkit-details-marker]:hidden">
+            <summary className="mb-1.5 flex cursor-pointer list-none items-center gap-1.5 rounded px-3.5 font-serif text-[15px] italic text-faint hover:text-ink [&::-webkit-details-marker]:hidden">
               <ChevronRight className="size-3 transition-transform group-open/more:rotate-90" aria-hidden />
-              More · {group.items.length}
+              More ({group.items.length})
             </summary>
             {list}
           </details>
@@ -130,17 +123,21 @@ export function AdminMobileNav({ navKeys, queueCount }: { navKeys: string[]; que
       <SheetTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-9 items-center gap-2 rounded-md border border-line-strong bg-raised px-3 text-[13px] font-medium text-ink"
+          className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink shadow-sm"
           aria-label="Open menu"
         >
           <Menu className="size-4" aria-hidden />
-          <span className="max-w-[40vw] truncate">{activeItem?.label ?? "Menu"}</span>
+          <span className="hidden max-w-[30vw] truncate sm:inline">{activeItem?.label ?? "Menu"}</span>
         </button>
       </SheetTrigger>
       <SheetContent side="left" width="max-w-[300px]">
         <SheetHeader title="Admin" />
         <SheetBody>
           <NavList navKeys={navKeys} queueCount={queueCount} onNavigate={() => setOpen(false)} />
+          <div className="mt-6 flex items-center gap-3 px-3.5">
+            <ThemeToggle />
+            <span className="text-[13px] text-muted">Day / night</span>
+          </div>
         </SheetBody>
       </SheetContent>
     </Sheet>
