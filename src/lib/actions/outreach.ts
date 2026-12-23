@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db/client";
 import { logReply, markAnswered, undoAnswered } from "@/lib/inbox/waiting";
 import { REPLY_ANSWERS, STEP_KEYS } from "@/lib/owner/outreach";
 import { tickOff, undoEvent } from "@/lib/owner/outreach-log";
+import { syncProspect } from "@/lib/crm/lead-sync";
 import { formatDate } from "@/lib/utils/dates";
 import { guarded, ok, okVoid, parseForm, type ActionResult } from "./shared";
 
@@ -23,6 +24,7 @@ export async function tickOffAction(_prev: ActionResult<{ eventId: string }> | n
     const input = parseForm(tickSchema, formData);
     const r = await tickOff({ prospectId: input.id, step: input.step, count: input.count, outcome: input.outcome, variant: input.variant, userId: admin.user.id });
     await auditInternal(admin.user.id, { action: "outreach.tick", entityType: "Prospect", entityId: input.id, summary: `${r.company}: ${input.step} ${input.outcome}` });
+    if (input.outcome === "booked") await syncProspect(input.id);
     refresh();
     return ok({ eventId: r.eventId }, `Counted. Next: ${r.next.charAt(0).toLowerCase()}${r.next.slice(1)}, ${formatDate(r.dueAt)}.`);
   });
@@ -57,6 +59,7 @@ export async function logReplyAction(input: z.input<typeof logSchema>): Promise<
     const admin = await requireInternalStrict("acquisition.manage");
     const v = logSchema.parse(input);
     const r = await logReply({ ...v, userId: admin.user.id });
+    await syncProspect(v.prospectId);
     await auditInternal(admin.user.id, { action: "inbox.log_reply", entityType: "Prospect", entityId: v.prospectId, summary: `Logged a reply from ${r.name}: ${v.answer}` });
     refresh();
     return ok({ eventId: r.eventId, inquiryId: r.inquiryId, message: r.message, suggested: r.suggested });

@@ -6,6 +6,7 @@ import { auditInternal } from "@/lib/auth/audit";
 import { requireInternalStrict } from "@/lib/auth/guard";
 import { approveAndSend, disqualifyLead, draftInboxReply, internalOrgId, markReplySent, snoozeLead } from "@/lib/inbox";
 import { bookFromInbox } from "@/lib/inbox/waiting";
+import { syncProspect } from "@/lib/crm/lead-sync";
 import { err, guarded, ok, okVoid, type ActionResult } from "./shared";
 
 /**
@@ -53,7 +54,8 @@ export async function markSentAction(inquiryId: string, draftId: string): Promis
 export async function markBookedAction(inquiryId: string): Promise<ActionResult> {
   return guarded(async () => {
     const admin = await staff();
-    await bookFromInbox(id.parse(inquiryId), admin.user.id);
+    const b = await bookFromInbox(id.parse(inquiryId), admin.user.id);
+    if (b.prospectId) await syncProspect(b.prospectId);
     await auditInternal(admin.user.id, { orgId: await internalOrgId(), action: "inbox.booked", entityType: "inquiry", entityId: inquiryId, summary: "Marked a call booked" });
     revalidatePath("/admin", "layout");
     return okVoid("Marked as booked.");

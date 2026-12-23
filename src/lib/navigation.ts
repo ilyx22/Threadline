@@ -392,13 +392,14 @@ export const ADMIN_NAV: (NavItem & { group: AdminNavGroup })[] = [
   { key: "calls", label: "Cold calls", href: "/admin/sales/cold-calls", icon: Phone, capability: "acquisition.view", group: "Sales, every day" },
   { key: "email", label: "Cold email", href: "/admin/sales/cold-email", icon: Send, capability: "acquisition.view", group: "Sales, every day" },
 
-  { key: "leads", label: "Leads", href: "/admin/applications", icon: Flag, capability: "admin.applications", group: "Everything else" },
+  { key: "leads", label: "Leads", href: "/admin/leads", icon: Flag, capability: "admin.applications", group: "Everything else" },
   { key: "content", label: "Content", href: "/admin/content", icon: Mic, capability: "acquisition.view", group: "Everything else" },
   { key: "clients", label: "Clients", href: "/admin/clients", icon: Building2, capability: "admin.clients.manage", group: "Everything else" },
   { key: "kpis", label: "Numbers", href: "/admin/kpis", icon: ListChecks, capability: "acquisition.view", group: "Everything else" },
 
   { key: "due", label: "Everything due", href: "/admin/due", icon: Clock, capability: "acquisition.view", group: "More" },
   { key: "prospects", label: "All prospects", href: "/admin/prospects", icon: Route, capability: "acquisition.view", group: "More" },
+  { key: "applications", label: "All applications", href: "/admin/applications", icon: FileText, capability: "admin.applications", group: "More" },
   { key: "calendar", label: "Calendar", href: "/admin/calendar", icon: Calendar, capability: "acquisition.view", group: "More" },
   { key: "sops", label: "Guides", href: "/admin/sops", icon: ClipboardList, capability: "admin.sops", group: "More" },
   { key: "scripts", label: "Call scripts", href: "/admin/scripts", icon: ScrollText, capability: "admin.sops", group: "More" },

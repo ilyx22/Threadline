@@ -258,7 +258,7 @@ export async function bookFromInbox(inquiryId: string, userId: string, now = new
     if (i.stage === "call_booked") throw new WorkflowError("That was already marked as booked.");
     await tx.inquiry.update({ where: { id: i.id }, data: { stage: "call_booked", followUpAt: null, answeredAt: now, firstResponseAt: i.firstResponseAt ?? now } });
     const p = i.prospectId ? await tx.prospect.findUnique({ where: { id: i.prospectId } }) : null;
-    if (!p) return { name: i.name };
+    if (!p) return { name: i.name, prospectId: null };
     const ig = p.igStage !== null;
     const kpis = await countable(tx, p.id, ig ? ["ig_booked"] : []);
     await updateLocked(tx, p, { state: "booked", outreachStep: "done", outreachCount: 0, repliedAt: p.repliedAt ?? now, positiveReplyAt: p.positiveReplyAt ?? now, ...(ig ? { igStage: "booked", igStageAt: now } : {}), nextAction: "Prepare for the call", nextActionDueAt: dueIn(0, now) });
@@ -266,7 +266,7 @@ export async function bookFromInbox(inquiryId: string, userId: string, now = new
     const touch = await tx.prospectTouch.create({ data: { prospectId: p.id, at: now, kind: "booking", channel: p.channel, note: "Booked a call", byId: userId } });
     const before = { ...(JSON.parse(snapshot(p)) as Record<string, unknown>), _inquiry: { category: i.category, stage: i.stage, closedAt: i.closedAt, followUpAt: i.followUpAt, answeredAt: i.answeredAt } };
     await tx.outreachEvent.create({ data: { prospectId: p.id, inquiryId: i.id, method: methodOf(p), step: "booked", outcome: "booked", kpis: JSON.stringify(kpis), day: ymdToDate(ukToday(now)), at: now, before: JSON.stringify(before), after: snapshot(after), touchId: touch.id, byId: userId } });
-    return { name: i.name };
+    return { name: i.name, prospectId: p.id };
   });
 }
 

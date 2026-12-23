@@ -3,6 +3,7 @@ import { cache } from "react";
 import { prisma } from "@/lib/db/client";
 import { kpiValues, routineToday } from "@/lib/data/owner-kpis";
 import { waitingPeople } from "@/lib/inbox/waiting";
+import { newLeadsWhere } from "@/lib/leads/applications";
 import { fillOpener, openerOfDay, peopleFor } from "@/lib/owner/ig-batch";
 import { OUTREACH_START, addDaysYmd, dailyFloor, kpiDef, ukToday, ymdToDate, type Values } from "@/lib/owner/kpis";
 import { METHODS, STEPS, currentStep, method, methodHref, type Method, type MethodKey, type StepKey } from "@/lib/owner/outreach";
@@ -190,7 +191,7 @@ export type NavBadges = Record<string, { text: string; tone: "urgent" | "new" | 
 
 /** The small counts beside menu items. */
 export async function navBadges(): Promise<NavBadges> {
-  const [day, apps] = await Promise.all([workday(), prisma.application.count({ where: { status: "new" } })]);
+  const [day, apps] = await Promise.all([workday(), prisma.application.count({ where: newLeadsWhere() })]);
   const badges: NavBadges = {};
   if (day.waiting.length) badges.inbox = { text: `${day.waiting.length} waiting`, tone: "urgent" };
   if (apps) badges.leads = { text: `${apps} new`, tone: "new" };

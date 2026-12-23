@@ -183,15 +183,22 @@ const QUIZ_FIELDS: { key: keyof QuizAnswers | "name" | "email" | "company" | "me
   { key: "message", label: /anything else|message|notes?/i },
 ];
 
+/** Every answered field of a Tally FORM_RESPONSE, with choice ids turned into their words. */
+export function tallyFields(body: unknown): { label: string; type: string; value: string }[] {
+  return arr(obj(obj(body).data).fields)
+    .map(obj)
+    .flatMap((f) => {
+      const options = arr(f.options).map(obj);
+      const value = Array.isArray(f.value) ? (f.value as unknown[]).map((v) => str(options.find((o) => o.id === v)?.text) ?? str(v)).filter(Boolean).join(", ") : str(f.value);
+      return value ? [{ label: str(f.label) ?? "", type: str(f.type) ?? "", value }] : [];
+    });
+}
+
 /** Tally FORM_RESPONSE: fields[] with labels; choice values are option ids. VERIFY labels with a live payload. */
 function tallyToQuiz(b: Record<string, unknown>) {
   const data = obj(b.data);
   const out: Record<string, string> = {};
-  for (const f of arr(data.fields).map(obj)) {
-    const label = str(f.label) ?? "";
-    const options = arr(f.options).map(obj);
-    const value = Array.isArray(f.value) ? (f.value as unknown[]).map((v) => str(options.find((o) => o.id === v)?.text) ?? str(v)).filter(Boolean).join(", ") : str(f.value);
-    if (!value) continue;
+  for (const { label, value } of tallyFields(b)) {
     const match = QUIZ_FIELDS.find((q) => q.label.test(label) && !(q.key in out));
     if (match) out[match.key] = value;
   }

@@ -21,7 +21,7 @@ import { AttioClient, AttioError, domainOf } from "./attio";
 export type CrmOperation =
   | { op: "upsert_company"; entityType: "application" | "prospect" | "organization"; entityId: string; name: string; domain: string | null }
   | { op: "upsert_person"; entityType: "application" | "prospect" | "membership"; entityId: string; email: string; name: string; companyEntity: { type: string; id: string } | null }
-  | { op: "upsert_deal"; entityType: "application" | "engagement"; entityId: string; name: string; stage: "lead" | "in_progress" | "won" | "lost"; valueMinor: number | null; currency: string; companyEntity: { type: string; id: string } | null; personEntity: { type: string; id: string } | null };
+  | { op: "upsert_deal"; entityType: "application" | "engagement" | "prospect"; entityId: string; name: string; stage: "lead" | "in_progress" | "won" | "lost"; valueMinor: number | null; currency: string; companyEntity: { type: string; id: string } | null; personEntity: { type: string; id: string } | null };
 
 type Db = Pick<typeof prisma, "crmOutbox">;
 
@@ -46,7 +46,7 @@ const MAX_ATTEMPTS = 8;
 async function orgOfRow(entityType: string, entityId: string): Promise<string | null> {
   if (entityType === "organization" || entityType === "membership") return entityId; // membership-type people are keyed by org id
   if (entityType === "engagement") return (await prisma.engagement.findUnique({ where: { id: entityId.split(":")[0] }, select: { orgId: true } }))?.orgId ?? null;
-  if (entityType === "application") return (await prisma.application.findUnique({ where: { id: entityId }, select: { orgId: true } }))?.orgId ?? null;
+  if (entityType === "application") return (await prisma.application.findUnique({ where: { id: entityId.split(":")[0] }, select: { orgId: true } }))?.orgId ?? null;
   return null;
 }
 

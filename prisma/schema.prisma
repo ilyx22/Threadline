@@ -1589,7 +1589,41 @@ model Application {
   confirmationQueuedAt DateTime?
   operatorNotifiedAt   DateTime?
 
+  /// Leads page. Where it came from: site (our own form) | tally.
+  source         String    @default("site")
+  phone          String?
+  marketingSpend String?
+  startWhen      String?
+  followers      String?
+  /// good | not_yet | null while the answers don't say.
+  fit            String?
+  /// When they were given the free roadmap, and how: form | email.
+  roadmapAt      DateTime?
+  roadmapHow     String?
+  /// Whether they may be emailed later: unknown | ok | unsubscribed.
+  emailState     String    @default("unknown")
+  emailStateAt   DateTime?
+  /// A bad fit is asked again on this day.
+  recheckAt      DateTime?
+  events         LeadEvent[]
+
   @@index([status, createdAt])
+  @@index([fit, recheckAt])
+}
+
+/// One line of an application's history, in plain words.
+model LeadEvent {
+  id            String   @id @default(cuid())
+  applicationId String
+  at            DateTime @default(now())
+  text          String
+  /// Set when the line must never appear twice (a form delivery, for example).
+  key           String?
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@unique([applicationId, key])
+  @@index([applicationId, at])
 }
 
 model AiGeneration {
