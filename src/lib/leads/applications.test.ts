@@ -98,6 +98,7 @@ describe("a bad fit", () => {
     assert.match(text, /free roadmap/);
     const inNew = async (now: Date) => (await prisma.application.count({ where: { AND: [newLeadsWhere(now), { id }] } })) === 1;
     assert.equal(await inNew(new Date()), false, "not on the new count today");
+    assert.equal((await leadInbox()).find((l) => l.id === id)?.isNew, false, "the page agrees with the menu");
     const later = new Date(Date.now() + 91 * DAY);
     assert.equal(await inNew(later), true);
     assert.ok((await leadInbox(later)).some((l) => l.id === id && l.askAgain));

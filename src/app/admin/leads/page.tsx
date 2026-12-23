@@ -19,32 +19,22 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const canWin = can(admin.role, "admin.clients.manage");
   const { lead: leadId } = await searchParams;
   const [inbox, board, record] = await Promise.all([leadInbox(), leadBoard(), leadId ? leadRecord(leadId) : null]);
-  const unread = inbox.filter((l) => l.unread || l.askAgain).length;
+  // Same rule as the count in the menu. A bad fit we already answered isn't "new".
+  const fresh = inbox.filter((l) => l.isNew);
+  const rest = inbox.filter((l) => !l.isNew);
 
   return (
     <div className="space-y-6">
       <PageHeader title="Leads" />
       <section className="rounded-lg border border-line bg-elevated p-5 sm:p-6">
-        <h2 className="text-[19px] font-semibold text-ink">{unread ? `${unread} new` : "No new applications"}</h2>
+        <h2 className="text-[19px] font-semibold text-ink">{fresh.length ? `${fresh.length} new` : "No new applications"}</h2>
         <p className="text-[14px] text-muted">People who filled in the form.</p>
-        {inbox.length ? (
-          <ul className="mt-2 divide-y divide-line-soft">
-            {inbox.map((l) => (
-              <li key={l.id}>
-                <Link href={`/admin/leads?lead=${l.id}`} scroll={false} aria-current={l.id === leadId ? "true" : undefined} className={cn("-mx-2 flex min-h-[60px] flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md px-2 py-3 transition-colors", l.id === leadId ? "bg-accent-soft" : "hover:bg-hover")}>
-                  <span className="min-w-0 flex-1">
-                    <span className={cn("block text-[15px] text-ink", l.unread ? "font-semibold" : "font-medium")}>
-                      {l.name}
-                      {l.company !== l.name ? `, ${l.company}` : ""}
-                    </span>
-                    <span className="block text-[13.5px] text-faint">{l.info || "Only their contact details so far"}</span>
-                  </span>
-                  <span className="text-[13px] text-faint">{formatDate(l.createdAt, "short")}</span>
-                  <FitPill fit={l.fit} askAgain={l.askAgain} />
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <LeadList leads={fresh} openId={leadId} />
+        {rest.length ? (
+          <>
+            <h3 className="mt-5 text-[14px] font-semibold text-muted">Already opened or answered ({rest.length})</h3>
+            <LeadList leads={rest} openId={leadId} />
+          </>
         ) : null}
       </section>
 
@@ -61,6 +51,29 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         </div>
       </section>
     </div>
+  );
+}
+
+function LeadList({ leads, openId }: { leads: Awaited<ReturnType<typeof leadInbox>>; openId?: string }) {
+  if (!leads.length) return null;
+  return (
+    <ul className="mt-2 divide-y divide-line-soft">
+      {leads.map((l) => (
+        <li key={l.id}>
+          <Link href={`/admin/leads?lead=${l.id}`} scroll={false} aria-current={l.id === openId ? "true" : undefined} className={cn("-mx-2 flex min-h-[60px] flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md px-2 py-3 transition-colors", l.id === openId ? "bg-accent-soft" : "hover:bg-hover")}>
+            <span className="min-w-0 flex-1">
+              <span className={cn("block text-[15px] text-ink", l.unread ? "font-semibold" : "font-medium")}>
+                {l.name}
+                {l.company !== l.name ? `, ${l.company}` : ""}
+              </span>
+              <span className="block text-[13.5px] text-faint">{l.info || "Only their contact details so far"}</span>
+            </span>
+            <span className="text-[13px] text-faint">{formatDate(l.createdAt, "short")}</span>
+            <FitPill fit={l.fit} askAgain={l.askAgain} />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

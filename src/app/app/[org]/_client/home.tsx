@@ -61,7 +61,7 @@ export async function ClientHome({ ctx, slug }: { ctx: AuthContext; slug: string
   const jobs = [
     videos ? { key: "watch", title: videos === 1 ? "Watch your new video" : `Watch your ${videos} new videos`, minutes: videos * 2, href: `/app/${slug}/watch`, button: videos === 1 ? "Watch it now" : "Watch them now" } : null,
     scripts ? { key: "read", title: scripts === 1 ? "Read your next script" : `Read your ${scripts} new scripts`, minutes: scripts * 2, href: `/app/${slug}/film/scripts`, button: scripts === 1 ? "Read it now" : "Read them now" } : null,
-    counts.other && ctx.can("production.approve") ? { key: "other", title: `Check ${plural(counts.other, "title")}`, minutes: counts.other, href: `/app/${slug}/approvals`, button: "Check them now" } : null,
+    counts.other && ctx.can("production.approve") ? { key: "other", title: `Read the titles and captions for ${plural(counts.other, "video")}`, minutes: counts.other, href: `/app/${slug}/approvals`, button: "Read them now" } : null,
   ].filter((j) => j !== null);
 
   return (

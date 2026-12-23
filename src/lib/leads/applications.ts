@@ -135,7 +135,7 @@ export const newLeadsWhere = (now = new Date()): Prisma.ApplicationWhereInput =>
 /** The new pile: anyone unread, and anyone due to be asked again. Newest first, plus unread bad fits so you can see they were handled. */
 export async function leadInbox(now = new Date()) {
   const rows = await prisma.application.findMany({ where: { orgId: null, outcome: null, OR: [{ status: { in: ["new", "reviewing"] }, fit: { not: "not_yet" } }, { status: { in: ["new", "reviewing"] }, fit: null }, { status: "new" }, { recheckAt: { lte: now } }] }, orderBy: { createdAt: "desc" }, take: 60 });
-  return rows.map((a) => ({ id: a.id, name: a.name, company: a.company, info: [a.whatYouSell === MISSING ? null : a.whatYouSell.slice(0, 80), a.revenueRange === MISSING ? null : `${a.revenueRange}${a.source === "tally" ? " a month" : ""}`].filter(Boolean).join(", "), fit: a.fit as Fit | null, unread: a.status === "new", askAgain: a.fit === "not_yet" && a.recheckAt !== null && a.recheckAt <= now, createdAt: a.createdAt }));
+  return rows.map((a) => ({ id: a.id, name: a.name, company: a.company, info: [a.whatYouSell === MISSING ? null : a.whatYouSell.slice(0, 80), a.revenueRange === MISSING ? null : `${a.revenueRange}${a.source === "tally" ? " a month" : ""}`].filter(Boolean).join(", "), fit: a.fit as Fit | null, unread: a.status === "new", isNew: (a.status === "new" && a.fit !== "not_yet") || (a.fit === "not_yet" && a.recheckAt !== null && a.recheckAt <= now), askAgain: a.fit === "not_yet" && a.recheckAt !== null && a.recheckAt <= now, createdAt: a.createdAt }));
 }
 
 export async function leadRecord(id: string) {

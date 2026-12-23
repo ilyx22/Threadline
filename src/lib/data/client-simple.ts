@@ -41,7 +41,8 @@ export async function clientCounts(orgId: string) {
   const [videos, scripts, other] = await Promise.all([
     prisma.contentItem.count({ where: watchable(orgId) }),
     prisma.script.count({ where: { orgId, qaState: "ready_to_record" } }),
-    prisma.platformPackage.count({ where: { orgId, status: "ready" } }),
+    // One video posted to five accounts is one thing to read, not five.
+    prisma.contentItem.count({ where: { orgId, packages: { some: { status: "ready" } } } }),
   ]);
   return { videos, scripts, other };
 }
