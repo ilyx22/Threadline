@@ -77,7 +77,7 @@ describe("Won", () => {
 
   it("makes the workspace and the week, sends nothing, and pressing twice changes nothing", async () => {
     const applicationId = await applicant("one");
-    const jobs = () => prisma.job.count({ where: { type: "email.send" } });
+    const jobs = () => prisma.job.count({ where: { type: "email.send", payload: { contains: `${stamp}@reed.example` } } });
     const emailsBefore = await jobs();
     const [a, b] = await Promise.all([markWon(actor, input({ applicationId }), now), markWon(actor, input({ applicationId }), now)]);
     const c = await markWon(actor, input({ applicationId, setupCallAt: new Date("2027-01-08T18:00:00Z") }), now);

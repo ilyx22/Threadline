@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { openCallReviewAction } from "@/lib/actions/call-review";
 import { moveLeadAction } from "@/lib/actions/lead-moves";
 
 /** Opening a new lead takes it off the "new" count. */
@@ -59,5 +60,32 @@ export function LeadButtons({ id, fit, status, closed, askAgain, emailState, roa
         {fit !== "not_yet" ? link("lost", "They said no") : null}
       </div>
     </>
+  );
+}
+
+/** Had the call? Opens the page where the transcript goes. */
+export function ReviewCall({ id }: { id: string }) {
+  const router = useRouter();
+  const [pending, start] = React.useTransition();
+  return (
+    <Button
+      variant="outline"
+      size="lg"
+      className="mt-3 sm:ml-2.5"
+      disabled={pending}
+      onClick={() =>
+        start(async () => {
+          try {
+            const r = await openCallReviewAction(id);
+            if (r.ok) router.push(r.data.href);
+            else toast.error(r.error);
+          } catch {
+            toast.error("That did not reach the server. Try again.");
+          }
+        })
+      }
+    >
+      Review the call
+    </Button>
   );
 }

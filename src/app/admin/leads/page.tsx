@@ -7,7 +7,7 @@ import { can } from "@/lib/auth/roles";
 import { leadBoard, leadInbox, leadRecord, type BoardPerson } from "@/lib/leads/applications";
 import { formatDate, formatDateTime } from "@/lib/utils/dates";
 import { cn } from "@/lib/utils/cn";
-import { LeadButtons, MarkSeen } from "./lead-buttons";
+import { LeadButtons, MarkSeen, ReviewCall } from "./lead-buttons";
 
 export const metadata: Metadata = { title: "Leads" };
 
@@ -109,6 +109,7 @@ function Record({ record, canWin }: { record: NonNullable<Awaited<ReturnType<typ
             They said yes
           </ButtonLink>
         ) : null}
+        {a.status === "call_booked" || a.prospectId ? <ReviewCall id={a.id} /> : null}
         <LeadButtons id={a.id} fit={a.fit} status={a.status} closed={Boolean(a.outcome || a.orgId)} askAgain={askAgain} emailState={a.emailState} roadmapEmailed={a.roadmapHow === "email"} />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">

@@ -1934,6 +1934,14 @@ model SalesCall {
   prospect Prospect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
   owner    User?    @relation("CallOwner", fields: [ownerId], references: [id], onDelete: SetNull)
 
+  /// The pasted transcript, and what the review proposed from it (JSON). Nothing
+  /// proposed reaches the fields above until the owner accepts it.
+  transcript String?
+  review     String?
+  reviewedAt DateTime?
+  /// The follow-up email the owner accepted. Never sent from here.
+  recapEmail String?
+
   scriptSnapshots SalesCallScriptSnapshot[]
 
   @@index([scheduledAt])

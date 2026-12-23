@@ -694,6 +694,40 @@ Return {"fields": {...}} containing only the keys above that the client clearly 
   };
 }
 
+/* ---------------------------- Sales call review --------------------------- */
+
+/** Review one sales call against our own stages. Output is a proposal the owner accepts part by part. */
+export function callReviewPrompt(input: { transcript: string; stages: string }): PromptTemplate {
+  return {
+    key: "call.review",
+    system: `You review a founder's sales call against the founder's own call stages.
+Every quote must be copied word for word from the transcript, without the speaker's name or time.
+A stage nobody really covered is left out: never stretch a line to fit. An objection is only
+something the prospect said that pushes back, hesitates or delays.
+Coaching is exactly three points, each tied to one stage, each one thing to do differently next
+time, in plain short words. No praise.
+The follow-up email is under 150 words, plain and warm, recaps the prospect's problem and goal in
+their own words and says the next step they agreed. It never mentions price, cost, fees, a refund
+or a guarantee, never promises results, and never claims results for other clients.
+
+${UNTRUSTED_RULE}
+
+${JSON_RULE}`,
+    user: `
+## THE STAGES
+${input.stages}
+
+## CALL TRANSCRIPT
+${input.transcript}
+
+## TASK
+Return {"stages": [{"stage": "<key>", "quote": "<the line that shows it>"}], "objections": [{"quote": "<exact words>"}], "coaching": [{"stage": "<key>", "point": "<one thing to do next time>"}], "email": "<the follow-up email>"}
+`.trim(),
+    maxTokens: 3000,
+    temperature: 0.1,
+  };
+}
+
 /* ------------------------------ Owner inbox ------------------------------- */
 
 /** Classify one inbound reply for Threadline's own inbox. */

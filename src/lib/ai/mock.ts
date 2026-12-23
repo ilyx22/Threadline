@@ -61,6 +61,9 @@ export class MockProvider implements AiProvider {
         return buildNarrative(ctx);
       case "lead.reply":
         return buildLeadReply(ctx);
+      case "call.review":
+        // The caller passes the word-matching answer; the demo provider returns it unchanged.
+        return JSON.stringify(ctx.callReviewByWords ?? {});
       case "inbox.classify":
         // The caller passes the rule classifier's answer; the demo provider returns it unchanged.
         return JSON.stringify(ctx.inboxRuleClassification ?? { category: "question", confidence: 0.2, reason: "demo: no rule answer supplied" });
@@ -87,6 +90,8 @@ export class MockProvider implements AiProvider {
 /* ------------------------------ Shared context ----------------------------- */
 
 type DemoContext = {
+  /** Sales call review: lines found by simple word matching. */
+  callReviewByWords?: unknown;
   /** Corpus analysis and the Judge. */
   title?: string;
   rubricKeys?: string[];

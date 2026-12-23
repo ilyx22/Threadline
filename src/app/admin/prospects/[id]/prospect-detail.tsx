@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { CalendarPlus, MessageSquare, Save } from "lucide-react";
 import { ActionForm, FormError, SubmitButton } from "@/components/forms/action-form";
 import { Badge } from "@/components/ui/badge";
@@ -275,6 +277,7 @@ export function CallsPanel({
 
 function CallCard({ call, scripts }: { call: CallView; scripts: ScriptOption[] }) {
   const done = Boolean(call.completedAt);
+  const pathname = usePathname();
 
   return (
     <div className="rounded-lg border border-line">
@@ -298,6 +301,9 @@ function CallCard({ call, scripts }: { call: CallView; scripts: ScriptOption[] }
 
       <div className="space-y-4 px-4 py-4">
         <div className="space-y-2">
+          <Link href={`${pathname}/calls/${call.id}`} className="inline-block text-[14px] font-medium text-accent underline underline-offset-4">
+            Review this call from its transcript
+          </Link>
           <p className="text-[11px] font-medium uppercase tracking-wide text-faint">State map</p>
           <ul className="space-y-1.5">
             {call.stages.map((stage) => (
@@ -446,7 +452,7 @@ function OutcomeForm({ call }: { call: CallView }) {
               </Field>
 
               <Field label="Objections" htmlFor={`obj-${call.id}`} optional>
-                <Textarea id={`obj-${call.id}`} name="objections" rows={2} />
+                <Textarea id={`obj-${call.id}`} name="objections" rows={2} defaultValue={call.objections ?? ""} />
               </Field>
 
               <div className="grid gap-4 sm:grid-cols-2">
