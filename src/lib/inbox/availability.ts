@@ -1,10 +1,7 @@
 /**
- * Working hours, call slots and response time. Pure; no calendar is read.
- *
- * STUB: proposeCallSlots does not know the owner's calendar. It offers fixed
- * times on the next working days, 1-7 days out, in US Eastern working hours.
- * Replace it with a free/busy lookup (Google Calendar or Calendly) before
- * relying on the times it proposes.
+ * Reply hours, suggested call times and response time. Pure; no calendar is
+ * read, so suggested times are inside the owner's booking hours and off
+ * holidays, but may clash with something already booked.
  */
 
 import { REPLY_HOURS, REPLY_TARGET_MINUTES } from "./config";
@@ -74,22 +71,61 @@ export function formatSlot(date: Date, wh: WorkingHours = WORKING_HOURS) {
   return `${day}, ${time} ET`;
 }
 
-/** Inside the owner's bookable hours (19:30-23:45 UK is 14:30-18:45 Eastern). */
-const SLOT_TIMES: [number, number][] = [[15, 0], [16, 0], [15, 30]];
+/** When a call can be booked: the owner's Calendly hours, weekdays 19:30 to 23:45 UK. */
+export const CALL_HOURS = { timeZone: "Europe/London", start: 19 * 60 + 30, end: 23 * 60 + 45, days: [1, 2, 3, 4, 5] } as const;
+/** The diagnosis call is 45 minutes and must finish inside those hours. */
+export const CALL_MINUTES = 45;
 
-/** Fixed US holidays nobody should be offered a call on. */
-const NO_CALLS = new Set(["1-1", "7-4", "12-24", "12-25", "12-31"]);
+/** Candidate start times, Eastern. The clocks change on different days, so each is checked against UK hours. */
+const SLOT_TIMES: [number, number][] = [[15, 0], [16, 0], [15, 30], [16, 30], [17, 0]];
 
-/** STUB availability: `count` slots on different working days, 1-7 days after `now`. */
+const nthMonday = (y: number, m: number, n: number) => 1 + ((8 - weekday(y, m, 1)) % 7) + (n - 1) * 7;
+
+/** US federal holidays (with the day they are observed) plus 24 to 26 December. */
+export function isNoCallDay(y: number, m: number, d: number): boolean {
+  if (m === 12 && d >= 24 && d <= 26) return true;
+  const wd = weekday(y, m, d);
+  // A holiday on a Saturday is observed on Friday, on a Sunday on Monday.
+  for (const [hm, hd] of [[1, 1], [6, 19], [7, 4], [11, 11], [12, 25]]) {
+    if (m === hm && d === hd) return true;
+    const at = Date.UTC(y, m - 1, d);
+    for (const hy of [y, y + 1]) {
+      const h = Date.UTC(hy, hm - 1, hd);
+      const hw = new Date(h).getUTCDay();
+      if ((hw === 6 && at === h - 86_400_000) || (hw === 0 && at === h + 86_400_000)) return true;
+    }
+  }
+  if (wd === 1) {
+    if (m === 1 && d === nthMonday(y, 1, 3)) return true; // Martin Luther King Jr. Day
+    if (m === 2 && d === nthMonday(y, 2, 3)) return true; // Washington's Birthday
+    if (m === 5 && d + 7 > 31) return true; // Memorial Day
+    if (m === 9 && d === nthMonday(y, 9, 1)) return true; // Labor Day
+    if (m === 10 && d === nthMonday(y, 10, 2)) return true; // Columbus Day
+  }
+  return m === 11 && wd === 4 && d >= 22 && d <= 28; // Thanksgiving
+}
+
+function insideCallHours(start: Date): boolean {
+  const p = partsIn(start, CALL_HOURS.timeZone);
+  const at = p.hour * 60 + p.minute;
+  return (CALL_HOURS.days as readonly number[]).includes(weekday(p.year, p.month, p.day)) && at >= CALL_HOURS.start && at + CALL_MINUTES <= CALL_HOURS.end;
+}
+
+/**
+ * Suggested call times: `count` different working days from tomorrow, up to
+ * three weeks out. It does not read the owner's calendar, so the page asks them
+ * to check the times first.
+ */
 export function proposeCallSlots(now: Date, count = 3, wh: WorkingHours = WORKING_HOURS): CallSlot[] {
   const today = partsIn(now, wh.timeZone);
   let [y, m, d] = [today.year, today.month, today.day];
   const slots: CallSlot[] = [];
-  for (let offset = 1; offset <= 7 && slots.length < count; offset++) {
+  for (let offset = 1; offset <= 21 && slots.length < count; offset++) {
     [y, m, d] = nextDay(y, m, d);
-    if (!wh.days.includes(weekday(y, m, d)) || NO_CALLS.has(`${m}-${d}`)) continue;
-    const [h, min] = SLOT_TIMES[slots.length % SLOT_TIMES.length];
-    const start = zonedTime(y, m, d, h, min, wh.timeZone);
+    if (!wh.days.includes(weekday(y, m, d)) || isNoCallDay(y, m, d)) continue;
+    const open = SLOT_TIMES.map(([h, min]) => zonedTime(y, m, d, h, min, wh.timeZone)).filter(insideCallHours);
+    if (!open.length) continue;
+    const start = open[slots.length % open.length];
     slots.push({ start, label: formatSlot(start, wh) });
   }
   return slots;

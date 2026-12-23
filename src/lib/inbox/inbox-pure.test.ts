@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fromHeyReach, fromManyChat, fromQuiz, fromSmartlead, stripQuoted } from "./adapters";
-import { FIRST_RESPONSE_TARGET_MINUTES, firstResponse, proposeCallSlots, workingMinutesBetween, zonedTime } from "./availability";
+import { FIRST_RESPONSE_TARGET_MINUTES, firstResponse, isNoCallDay, proposeCallSlots, workingMinutesBetween, zonedTime } from "./availability";
 import { classifyByRules } from "./classify-rules";
 import { BANNED_WORDS, checkDraft, composeTemplateDraft, findBannedWords, mentionsPrice } from "./draft-rules";
 import { isHot } from "./notify";
@@ -178,6 +178,32 @@ describe("owner inbox: availability and response time", () => {
     }
     assert.equal(days.size, 3);
     assert.match(slots[0].label, /^Monday 21 December, 3:00pm ET$/);
+  });
+
+  it("never offers a holiday, and always fits the 19:30 to 23:45 UK booking hours", () => {
+    const uk = (d: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+    // Every day for two years, including the weeks when only one country has changed its clocks.
+    for (let i = 0; i < 730; i++) {
+      const now = new Date(Date.UTC(2026, 11, 20 + i, 12));
+      const slots = proposeCallSlots(now, 3);
+      assert.equal(slots.length, 3, now.toISOString());
+      for (const s of slots) {
+        const [y, m, d] = new Intl.DateTimeFormat("en-CA", { timeZone: ET }).format(s.start).split("-").map(Number);
+        assert.ok(!isNoCallDay(y, m, d), s.label);
+        assert.ok(uk(s.start) >= "19:30" && uk(s.start) <= "23:00", `${s.label} is ${uk(s.start)} UK`);
+      }
+    }
+    const labels = proposeCallSlots(new Date("2026-12-23T12:00:00Z"), 3).map((s) => s.label.split(",")[0]);
+    assert.deepEqual(labels, ["Monday 28 December", "Tuesday 29 December", "Wednesday 30 December"]);
+  });
+
+  it("knows the US federal holidays, observed days and 24 to 26 December", () => {
+    const off: [number, number, number][] = [
+      [2026, 12, 24], [2026, 12, 25], [2026, 12, 26], [2027, 1, 1], [2027, 1, 18], [2027, 2, 15], [2027, 5, 31], [2027, 6, 18], [2027, 6, 19],
+      [2027, 7, 4], [2027, 7, 5], [2027, 9, 6], [2027, 10, 11], [2027, 11, 11], [2027, 11, 25], [2027, 12, 31],
+    ];
+    for (const [y, m, d] of off) assert.ok(isNoCallDay(y, m, d), `${y}-${m}-${d}`);
+    for (const [y, m, d] of [[2026, 12, 23], [2026, 12, 28], [2027, 1, 4], [2027, 1, 11], [2027, 5, 24], [2027, 11, 18]] as [number, number, number][]) assert.ok(!isNoCallDay(y, m, d), `${y}-${m}-${d}`);
   });
 
   it("counts working minutes only", () => {
