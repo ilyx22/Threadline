@@ -53,7 +53,7 @@ export type PlanChannel = {
 };
 
 export const PLAN_CHANNELS: PlanChannel[] = [
-  { key: "instagram", label: "Instagram DMs", send: "ig_dms", reply: "ig_replies", booked: "ig_booked", volume: 30, replyRate: { floor: 0.05, target: 0.05 }, book: { floor: 0.01, target: 0.02 }, assumed: false, started: true },
+  { key: "instagram", label: "Instagram DMs", send: "ig_dms", reply: "ig_replies", booked: "ig_booked", volume: 15, replyRate: { floor: 0.05, target: 0.05 }, book: { floor: 0.01, target: 0.02 }, assumed: false, started: true },
   { key: "linkedin", label: "LinkedIn DMs", send: "li_dms", reply: "li_replies", volume: 30, replyRate: { floor: 0.05, target: 0.05 }, book: { floor: 0.05 * REPLY_TO_BOOKING, target: 0.05 * REPLY_TO_BOOKING }, assumed: true, started: true },
   { key: "dream100", label: "Dream 100 Looms", send: "looms", reply: "loom_replies", volume: 3, replyRate: { floor: 1 / 5, target: 1 / 3 }, book: { floor: (1 / 5) * REPLY_TO_BOOKING, target: (1 / 3) * REPLY_TO_BOOKING }, assumed: true, started: true },
   { key: "calls", label: "Cold call dials", send: "dials", reply: "pickups", booked: "call_bookings", volume: 150, replyRate: { floor: 0.2, target: 0.2 }, book: { floor: 1 / 200, target: 1 / 200 }, assumed: false, started: true },

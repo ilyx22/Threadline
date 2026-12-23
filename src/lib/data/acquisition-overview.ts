@@ -12,6 +12,7 @@ import {
   type KpiKey,
   type Values,
 } from "@/lib/owner/kpis";
+import { kpiValuesBetween } from "@/lib/data/owner-kpis";
 import { DEFAULT_CLIENTS_PER_MONTH, actualRates, type ActualRates } from "@/lib/owner/plan";
 
 /** Owner settings live in OwnerKpiEntry on a fixed date, keyed "setting.*". */
@@ -76,11 +77,8 @@ export async function acquisitionOverview(): Promise<AcquisitionOverview> {
   const lastMon = addDaysYmd(mon, -7);
   const from = addDaysYmd(mon, -56); // eight weeks for measured rates
 
-  const [entries, target, igQueued, won, apps, inboundCalls] = await Promise.all([
-    prisma.ownerKpiEntry.findMany({
-      where: { date: { gte: ymdToDate(from), lte: ymdToDate(today) } },
-      select: { date: true, key: true, value: true },
-    }),
+  const [values, target, igQueued, won, apps, inboundCalls] = await Promise.all([
+    kpiValuesBetween(from, today),
     clientsPerMonth(),
     prisma.prospect.count({ where: { igStage: "to_dm" } }),
     prisma.prospect.findMany({
@@ -93,9 +91,6 @@ export async function acquisitionOverview(): Promise<AcquisitionOverview> {
       select: { createdAt: true },
     }),
   ]);
-
-  const values: Values = {};
-  for (const e of entries) (values[dateToYmd(e.date)] ??= {})[e.key] = e.value;
 
   const inWeek = (d: Date | null, start: string) => {
     if (!d) return false;

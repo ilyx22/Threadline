@@ -1,7 +1,7 @@
 /**
  * Full-page screenshots of public routes on the running server, for inspection.
  *
- *   node scripts/qa/run.cjs shoot --out=<dir> [--widths=1440,390] [--routes=/,/how-it-works] [--session=<token from mint-session.ts>]
+ *   node scripts/qa/run.cjs shoot --out=<dir> [--widths=1440,390] [--routes=/,/how-it-works] [--session=<token from mint-session.ts>] [--cookie=name=value]
  *
  * Scrolls each page first so every reveal has fired, then captures the whole
  * document. Writes <out>/<width>-<slug>.jpg. Not a QA gate — a viewing aid.
@@ -28,6 +28,11 @@ async function main() {
     if (session) {
       await cdp.send("Network.enable");
       await cdp.send("Network.setCookie", { name: "threadline_session", value: session, url: BASE, httpOnly: true, path: "/" });
+    }
+    const cookie = flag("cookie"); // name=value, e.g. the admin theme
+    if (cookie) {
+      await cdp.send("Network.enable");
+      await cdp.send("Network.setCookie", { name: cookie.split("=")[0], value: cookie.split("=")[1], url: BASE, path: "/" });
     }
     for (const width of WIDTHS) {
       await setViewport(cdp, width, 900);

@@ -7,6 +7,8 @@ import { LogoLink } from "@/components/brand/logo";
 import { Badge } from "@/components/ui/badge";
 import { ROLE_META, metaOf } from "@/lib/domain/enums";
 import { operatorQueue } from "@/lib/data/admin";
+import { navBadges } from "@/lib/data/workday";
+import { InboxWatch } from "./_components/inbox-watch";
 import { logoutAction } from "@/lib/actions/auth";
 import { AdminMobileNav, AdminSidebarNav, AdminUserMenu } from "./admin-nav";
 import { AdminCommandMenu } from "./command-menu";
@@ -23,7 +25,9 @@ import "./admin-theme.css";
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireInternal("admin.view");
-  const queue = await operatorQueue();
+  const sales = can(admin.role, "acquisition.view");
+  const [queue, counts] = await Promise.all([operatorQueue(), sales ? navBadges() : Promise.resolve({})]);
+  const badges = { ...counts, ...(queue.total ? { queue: { text: String(queue.total), tone: "left" as const } } : {}) } as Awaited<ReturnType<typeof navBadges>>;
 
   const navKeys = ADMIN_NAV.filter((item) => can(admin.role, item.capability)).map((i) => i.key);
   const roleLabel = metaOf(ROLE_META, admin.role).label;
@@ -42,13 +46,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <div id={ADMIN_ROOT_ID} data-theme={savedTheme ?? "light"} className="admin-theme min-h-dvh bg-base text-ink lg:pl-64">
         {savedTheme ? null : <script dangerouslySetInnerHTML={{ __html: ADMIN_THEME_BOOT }} />}
         <AdminThemeRoot />
+        {sales ? <InboxWatch waiting={parseInt(badges.inbox?.text ?? "0", 10)} /> : null}
         {/* Sidebar on wide screens: grouped, labelled, always visible. */}
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-base lg:flex">
           <div className="flex h-16 shrink-0 items-center px-6">
             <LogoLink href="/admin" size="sm" suffix="Admin" />
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-2">
-            <AdminSidebarNav navKeys={navKeys} queueCount={queue.total} />
+            <AdminSidebarNav navKeys={navKeys} badges={badges} />
           </div>
           <div className="px-6 py-4">
             <Link href="/app" className="text-[12.5px] text-faint transition-colors hover:text-muted">
@@ -70,7 +75,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 <AdminCommandMenu navKeys={navKeys} canSearch={can(admin.role, "acquisition.view")} />
               </div>
               <div className="lg:hidden">
-                <AdminMobileNav navKeys={navKeys} queueCount={queue.total} />
+                <AdminMobileNav navKeys={navKeys} badges={badges} />
               </div>
               <span className="hidden sm:inline-flex">
                 <ThemeToggle />

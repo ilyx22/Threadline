@@ -61,6 +61,12 @@ export class MockProvider implements AiProvider {
         return buildNarrative(ctx);
       case "lead.reply":
         return buildLeadReply(ctx);
+      case "inbox.classify":
+        // The caller passes the rule classifier's answer; the demo provider returns it unchanged.
+        return JSON.stringify(ctx.inboxRuleClassification ?? { category: "question", confidence: 0.2, reason: "demo: no rule answer supplied" });
+      case "inbox.reply":
+        // The caller passes the template draft (call times included, no price).
+        return ctx.inboxTemplateDraft ?? "";
       case "review.draft":
         return JSON.stringify(buildReviewDraft(ctx));
       case "source.mine":
@@ -142,6 +148,9 @@ type DemoContext = {
   /** Lead reply (AI-06). */
   leadName?: string;
   leadMessage?: string;
+  /** Owner inbox: the rule classifier's answer and the template draft. */
+  inboxRuleClassification?: unknown;
+  inboxTemplateDraft?: string;
 };
 
 function pick<T>(list: T[] | undefined, index: number, fallback: T): T {

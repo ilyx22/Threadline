@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/feedback";
 import { SeverityBadge, IssueStatusBadge } from "@/components/ui/status";
 import { dueLabel, relativeTime } from "@/lib/utils/dates";
 
-export const metadata: Metadata = { title: "Operator queue" };
+export const metadata: Metadata = { title: "Client work due" };
 
 export default async function QueuePage() {
   await requireInternal("admin.view");
@@ -20,7 +20,7 @@ export default async function QueuePage() {
     return (
       <div className="space-y-6">
         <header className="max-w-2xl">
-          <h1 className="text-section">Operator queue</h1>
+          <h1 className="text-section">Client work due</h1>
           <p className="mt-2 text-[14px] text-muted">
             Everything needing a Threadline operator, across every client.
           </p>
@@ -37,7 +37,7 @@ export default async function QueuePage() {
   return (
     <div className="space-y-6">
       <header className="max-w-2xl">
-        <h1 className="text-section">Operator queue</h1>
+        <h1 className="text-section">Client work due</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-muted">
           Everything needing a Threadline operator, across every client. Ordered by how long it has
           been waiting.

@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/admin/page-header";
-import { connectedAutoKpis, kpiValues } from "@/lib/data/owner-kpis";
+import { autoKpiValues, connectedAutoKpis, kpiValues, typedKeys } from "@/lib/data/owner-kpis";
 import {
   AUTO_KPIS,
   IG_FUNNEL,
@@ -34,7 +34,7 @@ import { kpiNeed, needTone, type Need } from "@/lib/owner/plan";
 import { KpiBars } from "../_components/kpi-bars";
 import { RoutinePanel } from "../_components/routine-panel";
 
-export const metadata: Metadata = { title: "KPIs" };
+export const metadata: Metadata = { title: "Numbers" };
 
 const STATUS: Record<WeekStatus, { label: string; tone: "positive" | "warning" | "negative" | "outline" | "neutral" }> = {
   on_floor: { label: "On floor", tone: "positive" },
@@ -78,7 +78,8 @@ export default async function KpisPage({
   const today = ukToday();
   const date = params.date && isYmd(params.date) && params.date <= today ? params.date : today;
 
-  const [values, goal] = await Promise.all([kpiValues(date), clientsPerMonth()]);
+  const [values, goal, typed, countedAll] = await Promise.all([kpiValues(date), clientsPerMonth(), typedKeys(date), autoKpiValues(date, date)]);
+  const counted = countedAll[date] ?? {};
   const flagged = KPIS.filter((k) => belowTwoWeeksRunning(k, date, values));
   const isFriday = weekdayOf(date) === 5;
   const entered = KPIS.filter((k) => values[date]?.[k.key] !== undefined).length;
@@ -87,14 +88,14 @@ export default async function KpisPage({
   const groupsOf = (list: KpiDef[]) =>
     [...new Set(list.map((k) => k.group))].map((g) => ({ name: g, kpis: list.filter((k) => k.group === g) }));
   const sections = [
-    { id: "manual", title: "Logged by you", hint: "Type each number in once a day, or at each sitting.", groups: groupsOf(MANUAL_KPIS) },
-    { id: "auto", title: "Automatic", hint: "Fill themselves once each tool is connected. A typed number always wins.", groups: groupsOf(AUTO_KPIS) },
+    { id: "manual", title: "Your outreach", hint: "Counted as you tick people off. Type a number only for what the app can't see; a typed number wins.", groups: groupsOf(MANUAL_KPIS) },
+    { id: "auto", title: "From other tools", hint: "Fill themselves once each tool is connected. Until then, type them in.", groups: groupsOf(AUTO_KPIS) },
   ];
 
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="KPIs"
+        eyebrow="Numbers"
         title={date === today ? "Today's numbers" : prettyDate(date)}
         description={`${entered} of ${KPIS.length} entered${date === today ? ` · ${prettyDate(date)}` : ""}${date < OUTREACH_START ? " · outreach floors start Mon 4 Jan" : ""}`}
         actions={
@@ -163,6 +164,8 @@ export default async function KpisPage({
                         goal={goal}
                         flagged={flagged.includes(def)}
                         connected={connected.has(def.key)}
+                        counted={counted[def.key] ?? null}
+                        typed={typed.has(def.key)}
                       />
                     ))}
                   </KpiGroup>
@@ -191,6 +194,8 @@ function KpiSection({
   goal,
   flagged,
   connected,
+  counted,
+  typed,
 }: {
   def: KpiDef;
   date: string;
@@ -198,6 +203,8 @@ function KpiSection({
   goal: number;
   flagged: boolean;
   connected: boolean;
+  counted: number | null;
+  typed: boolean;
 }) {
   const value = values[date]?.[def.key] ?? null;
   const week = weekResult(def, date, values);
@@ -256,7 +263,7 @@ function KpiSection({
       <NeedBlock need={need} />
 
       <div className="mt-4 flex items-end justify-between gap-4">
-        <KpiInput date={date} kpiKey={def.key} label={def.label} value={value} />
+        <KpiInput date={date} kpiKey={def.key} label={def.label} value={value} counted={counted} typed={typed} />
         <KpiBars days={last7} />
       </div>
 

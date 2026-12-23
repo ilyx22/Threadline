@@ -14,7 +14,7 @@ import { guarded, okVoid, parseForm, type ActionResult } from "./shared";
  * sent anywhere. Same guard as the rest of acquisition.
  */
 
-const REVALIDATE = ["/admin", "/admin/kpis", "/admin/calendar"];
+const REVALIDATE = ["/admin", "/admin/kpis", "/admin/calendar", "/admin/sales"];
 
 const ymd = z.string().refine(isYmd, "Use a date like 2027-01-04.");
 
@@ -39,6 +39,17 @@ export async function saveKpiEntryAction(
     });
     REVALIDATE.forEach((p) => revalidatePath(p));
     return okVoid("Saved");
+  });
+}
+
+/** Drop a typed number so the counted one shows again. */
+export async function clearKpiEntryAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  return guarded(async () => {
+    await requireInternalStrict("acquisition.manage");
+    const input = parseForm(entrySchema.omit({ value: true }), formData);
+    await prisma.ownerKpiEntry.deleteMany({ where: { date: ymdToDate(input.date), key: input.key } });
+    REVALIDATE.forEach((p) => revalidatePath(p));
+    return okVoid("Using the counted number");
   });
 }
 

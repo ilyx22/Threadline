@@ -1,0 +1,13 @@
+{
+  "_note": "Threadline's own quiz submission shape (POST with header X-Threadline-Secret). Synthetic values.",
+  "submissionId": "qz_20261216_0001",
+  "submittedAt": "2026-12-16T19:00:00.000Z",
+  "name": "Alex Moreno",
+  "email": "alex@morenolegal.example",
+  "company": "Moreno Legal",
+  "answers": {
+    "monthlyRevenue": "$100k+",
+    "typicalClientValue": "$20k-$50k",
+    "startTimeline": "Within about 2 weeks"
+  }
+}

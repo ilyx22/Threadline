@@ -41,7 +41,8 @@ export function AdminCommandMenu({ navKeys, canSearch }: { navKeys: string[]; ca
     const has = (k: string) => navKeys.includes(k);
     const actions: Row[] = [];
     if (has("prospects")) actions.push({ key: "a-prospect", label: "Add prospect", group: "Actions", href: "/admin/prospects?new=1", icon: Plus, keywords: "new create lead" });
-    if (has("prospects")) actions.push({ key: "a-ig", label: "Instagram: to DM today", group: "Actions", href: "/admin/prospects/instagram", icon: Send, keywords: "dm batch opener import csv sweep" });
+    if (has("prospects")) actions.push({ key: "a-ig", label: "Instagram: message today's people", group: "Actions", href: "/admin/sales/instagram", icon: Send, keywords: "dm batch opener import csv sweep" });
+    if (has("inbox")) actions.push({ key: "a-log", label: "Log a reply", group: "Actions", href: "/admin/inbox?log=1", icon: PenLine, keywords: "someone replied linkedin answer" });
     if (has("kpis")) {
       actions.push({ key: "a-kpis", label: "Enter today's numbers", group: "Actions", href: "/admin/kpis", icon: PenLine, keywords: "log kpi numbers" });
       for (const k of KPIS)

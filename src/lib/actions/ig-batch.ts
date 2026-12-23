@@ -8,6 +8,7 @@ import { requireInternalStrict } from "@/lib/auth/guard";
 import { WorkflowError } from "@/lib/domain/workflow";
 import { IG_STAGES, parseIgBatch } from "@/lib/owner/ig-batch";
 import { importIgRows } from "@/lib/owner/ig-import";
+import { setIgStage } from "@/lib/owner/outreach-log";
 import { guarded, ok, okVoid, parseForm, type ActionResult } from "./shared";
 
 /**
@@ -15,7 +16,7 @@ import { guarded, ok, okVoid, parseForm, type ActionResult } from "./shared";
  * owner works through by hand, one opener at a time.
  */
 
-const REVALIDATE = ["/admin", "/admin/prospects", "/admin/prospects/instagram"];
+const REVALIDATE = ["/admin", "/admin/prospects", "/admin/sales", "/admin/kpis"];
 const MAX_BYTES = 2_000_000;
 
 export async function importIgBatchAction(
@@ -58,29 +59,12 @@ export async function setIgStageAction(_prev: ActionResult | null, formData: For
   return guarded(async () => {
     const admin = await requireInternalStrict("acquisition.manage");
     const input = parseForm(stageSchema, formData);
-    const now = new Date();
-    const next: Record<string, { action: string; days: number } | undefined> = {
-      opener_sent: { action: "Nudge once on Instagram if no reply", days: 1 },
-      replied: { action: "Reply on Instagram (SOP decision tree)", days: 0 },
-      positive: { action: "Ask Q1–Q3, then send the free script", days: 1 },
-      script_sent: { action: "Nudge about the script if no reply", days: 1 },
-      link_sent: { action: "Nudge about the call link if not booked", days: 2 },
-    };
-    const step = next[input.stage];
-    const record = await prisma.prospect.update({
-      where: { id: input.id },
-      data: {
-        igStage: input.stage,
-        igStageAt: now,
-        ...(step ? { nextAction: step.action, nextActionDueAt: new Date(now.getTime() + step.days * 86_400_000) } : {}),
-      },
-      select: { id: true, company: true },
-    });
+    const r = await setIgStage({ prospectId: input.id, stage: input.stage, userId: admin.user.id });
     await auditInternal(admin.user.id, {
       action: "prospect.ig_stage",
       entityType: "Prospect",
-      entityId: record.id,
-      summary: `Instagram stage for ${record.company}: ${input.stage}`,
+      entityId: input.id,
+      summary: `Instagram stage for ${r.company}: ${input.stage}`,
     });
     REVALIDATE.forEach((p) => revalidatePath(p));
     return okVoid();

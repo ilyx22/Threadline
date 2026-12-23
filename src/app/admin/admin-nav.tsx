@@ -15,16 +15,25 @@ import {
 } from "@/components/ui/menu";
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTrigger } from "@/components/ui/dialog";
 import { ADMIN_NAV, ADMIN_NAV_GROUPS, activeNavKey } from "@/lib/navigation";
+import type { NavBadges } from "@/lib/data/workday";
 import { ThemeToggle } from "./theme-root";
 
 /**
- * Admin navigation, grouped (Daily, Sales, Clients, Reference). Receives
+ * Admin navigation: now, the daily sales methods, everything else, and More.
+ * Receives
  * permitted keys only — icon components cannot cross the server/client
  * boundary, so the definition is rebuilt here.
  *
  * Desktop: a fixed left sidebar. Phone and tablet: a menu button that opens
  * the same list in a sheet.
  */
+const BADGE = {
+  urgent: "bg-negative text-on-ink",
+  new: "bg-accent text-on-accent",
+  left: "bg-raised text-ink",
+  done: "bg-positive-soft text-positive",
+} as const;
+
 function useNavGroups(navKeys: string[]) {
   const pathname = usePathname();
   const items = React.useMemo(() => ADMIN_NAV.filter((i) => navKeys.includes(i.key)), [navKeys]);
@@ -37,11 +46,11 @@ function useNavGroups(navKeys: string[]) {
 
 function NavList({
   navKeys,
-  queueCount,
+  badges,
   onNavigate,
 }: {
   navKeys: string[];
-  queueCount: number;
+  badges: NavBadges;
   onNavigate?: () => void;
 }) {
   const { groups, active } = useNavGroups(navKeys);
@@ -69,15 +78,8 @@ function NavList({
                       aria-hidden
                     />
                     <span className="flex-1 truncate">{item.label}</span>
-                    {item.key === "queue" && queueCount > 0 ? (
-                      <span
-                        className={cn(
-                          "rounded-full px-1.5 py-0.5 text-[10.5px] tabular",
-                          isActive ? "bg-accent-soft text-accent" : "bg-elevated text-faint",
-                        )}
-                      >
-                        {queueCount}
-                      </span>
+                    {badges[item.key] ? (
+                      <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-medium tabular", BADGE[badges[item.key]!.tone])}>{badges[item.key]!.text}</span>
                     ) : null}
                   </Link>
                 </li>
@@ -88,7 +90,7 @@ function NavList({
         if (group.name !== "More") {
           return (
             <div key={group.name}>
-              <p className="mb-1.5 px-3.5 font-serif text-[15px] italic text-faint">{group.name}</p>
+              {group.name === "Now" ? null : <p className="mb-1.5 px-3.5 text-[12.5px] text-faint">{group.name}</p>}
               {list}
             </div>
           );
@@ -97,9 +99,9 @@ function NavList({
         const holdsActive = group.items.some((i) => i.key === active);
         return (
           <details key={group.name} open={holdsActive} className="group/more">
-            <summary className="mb-1.5 flex cursor-pointer list-none items-center gap-1.5 rounded px-3.5 font-serif text-[15px] italic text-faint hover:text-ink [&::-webkit-details-marker]:hidden">
+            <summary className="mb-1.5 flex cursor-pointer list-none items-center gap-1.5 rounded px-3.5 text-[12.5px] text-faint hover:text-ink [&::-webkit-details-marker]:hidden">
               <ChevronRight className="size-3 transition-transform group-open/more:rotate-90" aria-hidden />
-              More ({group.items.length})
+              More
             </summary>
             {list}
           </details>
@@ -110,12 +112,12 @@ function NavList({
 }
 
 /** Left sidebar list for wide screens. */
-export function AdminSidebarNav({ navKeys, queueCount }: { navKeys: string[]; queueCount: number }) {
-  return <NavList navKeys={navKeys} queueCount={queueCount} />;
+export function AdminSidebarNav({ navKeys, badges }: { navKeys: string[]; badges: NavBadges }) {
+  return <NavList navKeys={navKeys} badges={badges} />;
 }
 
 /** Menu button + sheet for narrow screens; shows the current section's name. */
-export function AdminMobileNav({ navKeys, queueCount }: { navKeys: string[]; queueCount: number }) {
+export function AdminMobileNav({ navKeys, badges }: { navKeys: string[]; badges: NavBadges }) {
   const [open, setOpen] = React.useState(false);
   const { activeItem } = useNavGroups(navKeys);
   return (
@@ -133,7 +135,7 @@ export function AdminMobileNav({ navKeys, queueCount }: { navKeys: string[]; que
       <SheetContent side="left" width="max-w-[300px]">
         <SheetHeader title="Admin" />
         <SheetBody>
-          <NavList navKeys={navKeys} queueCount={queueCount} onNavigate={() => setOpen(false)} />
+          <NavList navKeys={navKeys} badges={badges} onNavigate={() => setOpen(false)} />
           <div className="mt-6 flex items-center gap-3 px-3.5">
             <ThemeToggle />
             <span className="text-[13px] text-muted">Day / night</span>

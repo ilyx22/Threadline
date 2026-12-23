@@ -1,20 +1,16 @@
 import "server-only";
 import { prisma } from "@/lib/db/client";
-import { AUTO_KPIS, addDaysYmd, dateToYmd, mondayOf, ymdToDate, type KpiKey, type Values } from "@/lib/owner/kpis";
+import { countedKpis } from "@/lib/owner/outreach-log";
+import { addDaysYmd, dateToYmd, mondayOf, ymdToDate, type KpiKey, type Values } from "@/lib/owner/kpis";
 import { routineFor, type RoutineItem } from "@/lib/owner/routine";
 
 /**
- * Numbers for the automatic KPIs, read from their systems (Smartlead or
- * Instantly, HeyReach, Calendly/Attio). Not connected yet, so this returns
- * nothing and the page falls back to typed numbers. Wiring a source later
- * means filling in this one function: return ymd -> key -> value for the days
- * between `start` and `end` (inclusive). A typed number always wins.
+ * Numbers nobody has to type: everything ticked off in the app is counted.
+ * The outside tools (Smartlead, HeyReach, Calendly) are not connected yet;
+ * their numbers would be merged in here too. A typed number always wins.
  */
 export async function autoKpiValues(start: string, end: string): Promise<Values> {
-  void start;
-  void end;
-  void AUTO_KPIS;
-  return {};
+  return countedKpis(start, end);
 }
 
 /** Which automatic KPIs currently have a connected source. None yet. */
@@ -27,7 +23,15 @@ export function connectedAutoKpis(): Set<KpiKey> {
  * week, the 7-day bars and the two-weeks-running rule).
  */
 export async function kpiValues(ymd: string): Promise<Values> {
-  const start = addDaysYmd(mondayOf(ymd), -7);
+  return kpiValuesBetween(addDaysYmd(mondayOf(ymd), -7), ymd);
+}
+
+/** Numbers typed for one day, so the page can say which ones override the count. */
+export async function typedKeys(ymd: string): Promise<Set<string>> {
+  return new Set((await prisma.ownerKpiEntry.findMany({ where: { date: ymdToDate(ymd) }, select: { key: true } })).map((r) => r.key));
+}
+
+export async function kpiValuesBetween(start: string, ymd: string): Promise<Values> {
   const rows = await prisma.ownerKpiEntry.findMany({
     where: { date: { gte: ymdToDate(start), lte: ymdToDate(ymd) } },
     select: { date: true, key: true, value: true },

@@ -693,3 +693,72 @@ Return {"fields": {...}} containing only the keys above that the client clearly 
     temperature: 0.1,
   };
 }
+
+/* ------------------------------ Owner inbox ------------------------------- */
+
+/** Classify one inbound reply for Threadline's own inbox. */
+export function inboxClassifyPrompt(input: { source: string; channel: string; message: string }): PromptTemplate {
+  return {
+    key: "inbox.classify",
+    system: `You triage replies to a founder's outreach (cold email, LinkedIn, Instagram, a quiz).
+Classify the person's latest message into exactly one category:
+- interested: wants to talk, book a call, or hear more
+- question: asks something before deciding
+- not_now: timing is wrong, maybe later
+- objection: pushes back (price, already covered, not convinced, not interested)
+- unsubscribe: asks to stop being contacted
+- out_of_office: an automatic away reply
+- spam: unsolicited pitch or junk unrelated to the outreach
+An explicit request to stop contact is always unsubscribe, even if polite.
+
+${UNTRUSTED_RULE}
+
+Return JSON only: {"category": "<one of the above>", "confidence": <0 to 1>, "reason": "<at most 12 words>"}`,
+    user: `
+Source: ${input.source}
+Channel: ${input.channel}
+
+## LATEST MESSAGE FROM THE PERSON
+${input.message}
+`.trim(),
+    maxTokens: 200,
+    temperature: 0,
+  };
+}
+
+/** Draft the owner's reply to an interested lead or a question, offering call times. */
+export function inboxReplyPrompt(input: { leadName: string; channel: string; category: string; thread: string; slots: string[]; signOff: string | null }): PromptTemplate {
+  return {
+    key: "inbox.reply",
+    system: `You draft a reply for the founder of Threadline to check, edit and send themselves.
+Write as the founder, first person, plain and warm, like a short note to a peer. No exclamation marks.
+At most 90 words. If they asked a question, answer it in one sentence only when the thread itself
+gives the answer; otherwise say it is easier to cover on a short call. Offer the call times below,
+copied exactly, each on its own line starting with "- ". Never mention price, cost, fees or rates,
+even if asked: say it is covered on the call. Never promise results.
+Never use these words: viral, 10x, guaranteed, AI-powered, unlock, leverage, revolutionise,
+synergy, cutting-edge, game-changing, supercharge.
+${input.signOff ? `Sign off as: ${input.signOff}` : "No sign-off line."}
+
+${UNTRUSTED_RULE}
+
+Return plain text only.`,
+    user: `
+## THE LEAD
+Name: ${input.leadName}
+Channel: ${input.channel}
+Classified as: ${input.category}
+
+## THREAD (oldest first)
+${input.thread}
+
+## CALL TIMES TO OFFER (copy exactly)
+${input.slots.map((s) => `- ${s}`).join("\n")}
+
+## TASK
+Draft the reply.
+`.trim(),
+    maxTokens: 400,
+    temperature: 0.4,
+  };
+}

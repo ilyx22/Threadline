@@ -1000,6 +1000,17 @@ model Inquiry {
   followUpAt      DateTime?
   /// JSON [{ criterion, note, by, at }]: what was actually established. Location alone never qualifies.
   qualification   String?
+  /// Owner inbox: triage written by the classifier on each inbound message.
+  /// category: interested | question | not_now | objection | unsubscribe |
+  /// out_of_office | spam. leadScore 0-100. inboxSignals is JSON.
+  category     String?
+  leadScore    Int?
+  inboxSignals String?
+  /// The outreach record this person is, when known (no relation on purpose).
+  prospectId   String?
+  /// Up to when their messages have been answered. Anything newer is waiting.
+  answeredAt   DateTime?
+
   messages        LeadMessage[]
   replyDrafts     ReplyDraft[]
 
@@ -1818,6 +1829,13 @@ model Prospect {
   igStage   String?
   igStageAt DateTime?
   igImportedAt DateTime?
+
+  /// Where the person is in the day-to-day outreach steps (src/lib/owner/outreach.ts).
+  /// Null means "work it out from the record"; "done" means the steps are finished.
+  outreachStep  String?
+  /// How many times the current repeating step has been done.
+  outreachCount Int     @default(0)
+  outreachEvents OutreachEvent[]
 
   @@index([igStage, igImportedAt])
   @@index([state, nextActionDueAt])
@@ -3680,6 +3698,33 @@ model OwnerKpiEntry {
 
   @@unique([date, key])
   @@index([date])
+}
+
+/// One thing the owner ticked off (a DM sent, a call made, a reply logged).
+/// The numbers page counts these, so nothing is typed twice. `before` and
+/// `after` are JSON snapshots that make undo exact; an undone row is kept.
+model OutreachEvent {
+  id         String    @id @default(cuid())
+  prospectId String?
+  inquiryId  String?
+  method     String // dream100 | instagram | linkedin | calls | email
+  step       String
+  outcome    String
+  /// JSON string[] of KPI keys this counted towards.
+  kpis       String    @default("[]")
+  /// The UK day it counts on.
+  day        DateTime  @db.Date
+  at         DateTime  @default(now())
+  before     String    @default("{}")
+  after      String    @default("{}")
+  touchId    String?
+  byId       String?
+  undoneAt   DateTime?
+
+  prospect Prospect? @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+
+  @@index([day])
+  @@index([prospectId, at])
 }
 
 /// Ticks against the owner's repeating daily routine (src/lib/owner/routine.ts).

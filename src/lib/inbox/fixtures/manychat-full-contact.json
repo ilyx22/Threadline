@@ -1,0 +1,15 @@
+{
+  "_note": "ManyChat External Request with 'Add full contact data' ticked (documented contact shape). Synthetic values. VERIFY with a live request.",
+  "id": "9876543210987654",
+  "page_id": "1122334455",
+  "status": "active",
+  "first_name": "Leo",
+  "last_name": "Grant",
+  "name": "Leo Grant",
+  "ig_username": "leogrant.co",
+  "ig_id": 556677889900,
+  "email": "leo@gmail.com",
+  "last_input_text": "not right now, maybe next quarter",
+  "last_interaction": "2026-12-16T18:00:00.000Z",
+  "custom_fields": {}
+}

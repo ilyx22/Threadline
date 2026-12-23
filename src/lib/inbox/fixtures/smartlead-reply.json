@@ -1,0 +1,34 @@
+{
+  "_note": "Shaped on Smartlead's documented EMAIL_REPLY webhook sample. Synthetic values. VERIFY with a live payload from Threadline's Smartlead account.",
+  "webhook_id": 1001,
+  "webhook_name": "Threadline owner inbox",
+  "event_type": "EMAIL_REPLY",
+  "campaign_id": 52001,
+  "campaign_name": "Founders Q1 test",
+  "campaign_status": "ACTIVE",
+  "sequence_number": 2,
+  "stats_id": "7f0f5e3e-1a2b-4c3d-9e8f-001122334455",
+  "sl_email_lead_id": 880001,
+  "sl_email_lead_map_id": 990001,
+  "sl_lead_email": "dana.reyes@reyesadvisory.example",
+  "from_email": "owner@threadline-mail.example",
+  "to_email": "dana.reyes@reyesadvisory.example",
+  "to_name": "Dana Reyes",
+  "subject": "Re: founder videos for Reyes Advisory",
+  "sent_message": {
+    "message_id": "<sent-0001@threadline-mail.example>",
+    "html": "<p>Hi Dana, quick one about founder-led video.</p>",
+    "text": "Hi Dana, quick one about founder-led video.",
+    "time": "2026-12-15T14:02:00.000Z"
+  },
+  "reply_message": {
+    "message_id": "<CAF-reply-0001@mail.reyesadvisory.example>",
+    "html": "<div>Hi, this sounds interesting. Can we set up a call next week?</div><div><br></div><div>On Tue, Dec 15, 2026 at 9:02 AM Owner &lt;owner@threadline-mail.example&gt; wrote:</div><blockquote>Hi Dana, quick one about founder-led video.</blockquote>",
+    "text": "Hi, this sounds interesting. Can we set up a call next week?\n\nOn Tue, Dec 15, 2026 at 9:02 AM Owner <owner@threadline-mail.example> wrote:\n> Hi Dana, quick one about founder-led video.",
+    "time": "2026-12-16T15:10:00.000Z"
+  },
+  "event_timestamp": "2026-12-16T15:10:02.000Z",
+  "secret_key": "",
+  "app_url": "https://app.smartlead.ai/app/master-inbox",
+  "ui_master_inbox_link": "https://app.smartlead.ai/app/master-inbox?leadMap=990001"
+}

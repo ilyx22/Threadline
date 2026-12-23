@@ -5,19 +5,10 @@ import { NativeSelect } from "@/components/ui/input";
 import { setIgStageAction } from "@/lib/actions/ig-batch";
 import { IG_STAGES, IG_STAGE_LABEL, type IgStage } from "@/lib/owner/ig-batch";
 
-/** One-click "Sent" for the opener, and a stage picker for later steps. */
+/** Move someone to a different Instagram stage by hand. */
 export function IgRowActions({ id, stage }: { id: string; stage: IgStage }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {stage === "to_dm" ? (
-        <ActionForm action={setIgStageAction}>
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="stage" value="opener_sent" />
-          <SubmitButton size="sm" variant="primary">
-            Mark sent
-          </SubmitButton>
-        </ActionForm>
-      ) : null}
       <ActionForm action={setIgStageAction} className="flex items-center gap-1.5">
         <input type="hidden" name="id" value={id} />
         <label className="sr-only" htmlFor={`stage-${id}`}>
@@ -31,7 +22,7 @@ export function IgRowActions({ id, stage }: { id: string; stage: IgStage }) {
           ))}
         </NativeSelect>
         <SubmitButton size="sm" variant="ghost">
-          Set
+          Move them
         </SubmitButton>
       </ActionForm>
     </div>

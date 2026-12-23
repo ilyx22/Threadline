@@ -37,6 +37,8 @@ export type LeadInput = {
   profileUrl?: string | null;
   externalRef?: string | null;
   occurredAt?: Date | null;
+  /** Inquiry.source when the channel alone does not say it (a cold-email reply is outbound). */
+  source?: "content" | "referral" | "outbound" | "other";
 };
 
 /** The key two messages from the same person share: email first, then profile URL. */
@@ -99,7 +101,7 @@ export async function ingestLead(orgId: string, input: LeadInput, provenance: { 
             company: input.company?.trim().slice(0, 200) || null,
             link: input.profileUrl?.trim().slice(0, 600) || null,
             channel: input.channel,
-            source: input.channel === "referral" ? "referral" : "content",
+            source: input.source ?? (input.channel === "referral" ? "referral" : "content"),
             dedupeKey,
             ownerId: await routeOwner(orgId),
             occurredAt,

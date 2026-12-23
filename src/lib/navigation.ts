@@ -1,4 +1,6 @@
 import {
+  AtSign,
+  Phone,
   Clock,
   BarChart3,
   Boxes,
@@ -376,29 +378,38 @@ export function clientQuickNav(slug: string) {
  * is collapsed unless one of its pages is open. Nothing was removed: every
  * route is still here and in the command menu (Ctrl+K).
  */
-export const ADMIN_NAV_GROUPS = ["Daily", "Sales", "Clients", "More"] as const;
+export const ADMIN_NAV_GROUPS = ["Now", "Sales, every day", "Everything else", "More"] as const;
 export type AdminNavGroup = (typeof ADMIN_NAV_GROUPS)[number];
 
+/** Only what is used every day sits outside More. Every other page is still one click away. */
 export const ADMIN_NAV: (NavItem & { group: AdminNavGroup })[] = [
-  { key: "today", label: "Today", href: "/admin", icon: Gauge, capability: "admin.view", group: "Daily" },
-  { key: "kpis", label: "KPIs", href: "/admin/kpis", icon: ListChecks, capability: "acquisition.view", group: "Daily" },
-  { key: "calendar", label: "Calendar", href: "/admin/calendar", icon: Calendar, capability: "acquisition.view", group: "Daily" },
-  { key: "sops", label: "SOPs", href: "/admin/sops", icon: ClipboardList, capability: "admin.sops", group: "Daily" },
+  { key: "today", label: "Today", href: "/admin", icon: Gauge, capability: "admin.view", group: "Now" },
+  { key: "inbox", label: "Inbox", href: "/admin/inbox", icon: Inbox, capability: "acquisition.view", group: "Now" },
 
-  { key: "prospects", label: "Prospects", href: "/admin/prospects", icon: Route, capability: "acquisition.view", group: "Sales" },
-  { key: "applications", label: "Applications", href: "/admin/applications", icon: Users, capability: "admin.applications", group: "Sales" },
-  { key: "scripts", label: "Scripts", href: "/admin/scripts", icon: ScrollText, capability: "admin.sops", group: "Sales" },
-  { key: "acquisition", label: "Acquisition", href: "/admin/acquisition", icon: Signal, capability: "acquisition.view", group: "Sales" },
+  { key: "dream100", label: "Dream 100", href: "/admin/sales/dream-100", icon: Video, capability: "acquisition.view", group: "Sales, every day" },
+  { key: "instagram", label: "Instagram", href: "/admin/sales/instagram", icon: AtSign, capability: "acquisition.view", group: "Sales, every day" },
+  { key: "linkedin", label: "LinkedIn", href: "/admin/sales/linkedin", icon: Users, capability: "acquisition.view", group: "Sales, every day" },
+  { key: "calls", label: "Cold calls", href: "/admin/sales/cold-calls", icon: Phone, capability: "acquisition.view", group: "Sales, every day" },
+  { key: "email", label: "Cold email", href: "/admin/sales/cold-email", icon: Send, capability: "acquisition.view", group: "Sales, every day" },
 
-  { key: "clients", label: "Clients", href: "/admin/clients", icon: Building2, capability: "admin.clients.manage", group: "Clients" },
-  { key: "queue", label: "Operator queue", href: "/admin/queue", icon: Inbox, capability: "admin.view", group: "Clients" },
+  { key: "leads", label: "Leads", href: "/admin/applications", icon: Flag, capability: "admin.applications", group: "Everything else" },
+  { key: "content", label: "Content", href: "/admin/content", icon: Mic, capability: "acquisition.view", group: "Everything else" },
+  { key: "clients", label: "Clients", href: "/admin/clients", icon: Building2, capability: "admin.clients.manage", group: "Everything else" },
+  { key: "kpis", label: "Numbers", href: "/admin/kpis", icon: ListChecks, capability: "acquisition.view", group: "Everything else" },
 
-  { key: "market", label: "Market", href: "/admin/market", icon: Telescope, capability: "acquisition.view", group: "More" },
-  { key: "research", label: "Research", href: "/admin/research", icon: Library, capability: "corpus.manage", group: "More" },
+  { key: "due", label: "Everything due", href: "/admin/due", icon: Clock, capability: "acquisition.view", group: "More" },
+  { key: "prospects", label: "All prospects", href: "/admin/prospects", icon: Route, capability: "acquisition.view", group: "More" },
+  { key: "calendar", label: "Calendar", href: "/admin/calendar", icon: Calendar, capability: "acquisition.view", group: "More" },
+  { key: "sops", label: "Guides", href: "/admin/sops", icon: ClipboardList, capability: "admin.sops", group: "More" },
+  { key: "scripts", label: "Call scripts", href: "/admin/scripts", icon: ScrollText, capability: "admin.sops", group: "More" },
+  { key: "acquisition", label: "Plan and rates", href: "/admin/acquisition", icon: Signal, capability: "acquisition.view", group: "More" },
+  { key: "queue", label: "Client work due", href: "/admin/queue", icon: Workflow, capability: "admin.view", group: "More" },
   { key: "delivery", label: "Delivery load", href: "/admin/delivery", icon: Timer, capability: "admin.view", group: "More" },
   { key: "support", label: "Support", href: "/admin/support", icon: LifeBuoy, capability: "admin.support", group: "More" },
-  { key: "knowledge", label: "Knowledge", href: "/admin/knowledge", icon: BookOpen, capability: "admin.sops", group: "More" },
   { key: "metrics", label: "Business metrics", href: "/admin/metrics", icon: BarChart3, capability: "admin.metrics", group: "More" },
+  { key: "market", label: "Markets", href: "/admin/market", icon: Telescope, capability: "acquisition.view", group: "More" },
+  { key: "research", label: "Research", href: "/admin/research", icon: Library, capability: "corpus.manage", group: "More" },
+  { key: "knowledge", label: "Knowledge", href: "/admin/knowledge", icon: BookOpen, capability: "admin.sops", group: "More" },
   { key: "system", label: "System", href: "/admin/system", icon: Activity, capability: "admin.view", group: "More" },
 ];
 

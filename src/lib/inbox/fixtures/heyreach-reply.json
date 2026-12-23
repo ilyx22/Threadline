@@ -1,0 +1,23 @@
+{
+  "_note": "Shaped on HeyReach's documented 'every message reply received' webhook sample. Synthetic values. VERIFY with a live payload from Threadline's HeyReach account.",
+  "event_type": "every_message_reply_received",
+  "correlation_id": "c0a8012e-5f00-4a1b-9c2d-3e4f5a6b7c8d",
+  "conversation_id": "2-ZjQ1NmI3YzgtOWQwZS00ZjFhLWIyYzMtZDRlNWY2YTdiOGM5",
+  "timestamp": "2026-12-16T16:20:05.000Z",
+  "campaign": { "id": 31001, "name": "Agency owners LinkedIn" },
+  "sender": { "id": 501, "full_name": "Threadline Owner", "profile_url": "https://www.linkedin.com/in/threadline-owner" },
+  "lead": {
+    "id": "lead-77001",
+    "profile_url": "https://www.linkedin.com/in/marcus-ito-example/",
+    "first_name": "Marcus",
+    "last_name": "Ito",
+    "full_name": "Marcus Ito",
+    "company_name": "Ito & Partners",
+    "position": "Managing Partner",
+    "email_address": null
+  },
+  "recent_messages": [
+    { "creation_time": "2026-12-14T10:00:00.000Z", "message": "Hi Marcus, thanks for connecting.", "is_reply": false },
+    { "creation_time": "2026-12-16T16:20:00.000Z", "message": "How does the filming side work? We're a small team.", "is_reply": true }
+  ]
+}

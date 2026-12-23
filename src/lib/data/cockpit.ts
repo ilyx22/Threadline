@@ -223,19 +223,19 @@ export async function cockpit(): Promise<Cockpit> {
     },
     {
       key: "research",
-      label: "A-tier work",
+      label: "Best prospects to research",
       reason: "Work done before attention is asked for. This is where competence is demonstrated.",
       items: research,
     },
     {
       key: "outreach",
-      label: "Ready for a first touch",
+      label: "Ready to contact",
       reason: "Researched enough to be specific. This is the quota.",
       items: outreach,
     },
     {
       key: "qualify",
-      label: "Awaiting qualification",
+      label: "Still to check for fit",
       reason: "Sourced, unqualified. Contacting them to hit a number is how a list stops converting.",
       items: qualify,
     },

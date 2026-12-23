@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import "@/lib/jobs/handlers";
+import { remindWaiting } from "@/lib/inbox/waiting";
 import { drainFor, enqueue, jobSummary } from "@/lib/jobs";
 import { log, reportError } from "@/lib/log";
 import { deploymentRole } from "@/lib/env";
@@ -31,6 +32,8 @@ export async function GET(req: NextRequest) {
   try {
     // One housekeeping run per UTC day, however often the runner is called.
     await enqueue("daily.tick", {}, { idempotencyKey: `daily.tick:${new Date().toISOString().slice(0, 10)}` });
+    // Reply reminders: only as punctual as the schedule that calls this.
+    await remindWaiting().catch((e) => reportError(e, { event: "cron.reminders" }));
     const results = await drainFor(workerId, 45_000);
     const summary = await jobSummary();
     const byOutcome = results.reduce<Record<string, number>>((a, r) => ((a[r.outcome] = (a[r.outcome] ?? 0) + 1), a), {});

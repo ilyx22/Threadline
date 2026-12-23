@@ -1,0 +1,10 @@
+{
+  "_note": "The JSON body to type into ManyChat's External Request action (POST, header X-Threadline-Secret). Values in braces are ManyChat fields: subscriber_id={{user_id}}, name={{full_name}}, ig_username={{ig_username}}, email={{email}}, message={{last_input_text}}, sent_at={{last_interaction}}, trigger is typed by hand per automation. Synthetic values below. VERIFY with a live request.",
+  "subscriber_id": "1234567890123456",
+  "name": "Priya Shah",
+  "ig_username": "priyashah.studio",
+  "email": "",
+  "message": "BOOK - yes please, I'd love to chat about this",
+  "sent_at": "2026-12-16T17:45:00.000Z",
+  "trigger": "Comment keyword BOOK"
+}
