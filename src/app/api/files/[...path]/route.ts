@@ -18,7 +18,7 @@ const DIRECT_DOWNLOAD_BYTES = 4 * 1024 * 1024;
  * See docs/ARCHITECTURE.md ADR-004.
  */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ path: string[] }> },
 ) {
   const { path } = await context.params;
@@ -83,9 +83,16 @@ export async function GET(
     // SEC-02: only raster images, video and audio render inline; everything
     // else (including any legacy SVG) downloads with a neutral type, and every
     // response is sandboxed so a stored file cannot run script on this origin.
-    return new NextResponse(new Uint8Array(buffer), {
-      headers: servingHeaders(asset.mimeType, asset.fileName, buffer.byteLength),
-    });
+    const size = buffer.byteLength;
+    // iPhones only play a video if they can ask for part of it.
+    const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") ?? "");
+    if (m && (m[1] || m[2])) {
+      const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+      const end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+      if (start > end || start >= size) return new NextResponse(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
+      return new NextResponse(new Uint8Array(buffer.subarray(start, end + 1)), { status: 206, headers: { ...servingHeaders(asset.mimeType, asset.fileName, end - start + 1), "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${size}` } });
+    }
+    return new NextResponse(new Uint8Array(buffer), { headers: { ...servingHeaders(asset.mimeType, asset.fileName, size), "accept-ranges": "bytes" } });
   } catch {
     return new NextResponse("File is no longer available", { status: 404 });
   }

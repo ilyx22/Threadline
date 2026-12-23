@@ -1,18 +1,24 @@
 import { notFound, redirect } from "next/navigation";
 import { SYNTHETIC_EXPLANATION, SYNTHETIC_LABEL } from "@/lib/domain/synthetic";
 import { TooltipProvider } from "@/components/ui/menu";
+import { cookies } from "next/headers";
+import { ClientShell } from "@/components/app/client-shell";
+import { AdminThemeRoot } from "@/app/admin/theme-root";
+import { ADMIN_ROOT_ID, ADMIN_THEME_BOOT, ADMIN_THEME_COOKIE, parseAdminTheme } from "@/lib/owner/admin-theme";
+import "@/app/admin/admin-theme.css";
 import { Sidebar } from "@/components/app/sidebar";
 import { TopBar } from "@/components/app/topbar";
 import { CommandMenu } from "@/components/app/command-menu";
 import { DemoTour } from "@/components/app/demo-tour";
 import { accessibleOrgs, requireOrgAccess, requireOrgPage } from "@/lib/auth/guard";
 import { ROLE_META, metaOf } from "@/lib/domain/enums";
-import { workspaceNav } from "@/lib/navigation";
+import { clientMenu, clientNav, workspaceNav } from "@/lib/navigation";
 import { seesOperatorSurface } from "@/lib/domain/visibility";
 import { prisma } from "@/lib/db/client";
 import { listNotifications, unreadNotificationCount, searchWorkspace } from "@/lib/data/workspace";
 import { contentScope } from "@/lib/team/scope";
 import { approvalCount } from "@/lib/data/client-surface";
+import { clientCounts } from "@/lib/data/client-simple";
 import { logoutAction } from "@/lib/actions/auth";
 import { markNotificationsReadAction } from "@/lib/actions/workspace";
 
@@ -39,9 +45,46 @@ export default async function AppLayout({
       where: { orgId: ctx.org.id },
       select: { status: true },
     });
-    if (session && session.status !== "complete") {
+    // A client with a laid-out first week starts on Home: the form is one of its four steps.
+    if (session && session.status !== "complete" && !(await prisma.weekOne.count({ where: { orgId: ctx.org.id } }))) {
       redirect(`/onboarding/${slug}`);
     }
+  }
+
+  async function logout() {
+    "use server";
+    await logoutAction();
+  }
+
+  // The client's own four pages, phone first. Editors keep the working menu below.
+  if (ctx.role === "client_admin" || ctx.role === "client_member") {
+    const [counts, orgs, theme] = await Promise.all([clientCounts(ctx.org.id), accessibleOrgs(ctx.user), cookies()]);
+    const saved = parseAdminTheme(theme.get(ADMIN_THEME_COOKIE)?.value);
+    const canApprove = ctx.can("production.approve");
+    return (
+      <TooltipProvider delayDuration={300}>
+        <div id={ADMIN_ROOT_ID} data-theme={saved ?? "light"} className="admin-theme min-h-dvh bg-base text-ink">
+          {saved ? null : <script dangerouslySetInnerHTML={{ __html: ADMIN_THEME_BOOT }} />}
+          <AdminThemeRoot />
+          <ClientShell
+            slug={slug}
+            navKeys={clientNav(slug).filter((i) => ctx.can(i.capability)).map((i) => i.key)}
+            menuKeys={clientMenu(slug).filter((i) => ctx.can(i.capability)).map((i) => i.key)}
+            counts={{ watch: canApprove ? counts.videos : 0, film: ctx.can("scripts.approve") ? counts.scripts : 0 }}
+            user={{ name: ctx.user.name, email: ctx.user.email, avatarHue: ctx.user.avatarHue }}
+            orgs={orgs.map((o) => ({ slug: o.slug, name: o.name }))}
+            onLogout={logout}
+          >
+            {ctx.org.synthetic ? (
+              <p className="mb-6 rounded-[14px] bg-warning-soft px-4 py-3 text-[13.5px] text-warning">
+                <span className="font-medium">{SYNTHETIC_LABEL}.</span> {SYNTHETIC_EXPLANATION}
+              </p>
+            ) : null}
+            {children}
+          </ClientShell>
+        </div>
+      </TooltipProvider>
+    );
   }
 
   const [orgs, notifications, unreadCount, openTasks, counts] = await Promise.all([
@@ -79,11 +122,6 @@ export default async function AppLayout({
   async function markRead() {
     "use server";
     await markNotificationsReadAction(slug);
-  }
-
-  async function logout() {
-    "use server";
-    await logoutAction();
   }
 
   if (navKeys.length === 0) notFound();

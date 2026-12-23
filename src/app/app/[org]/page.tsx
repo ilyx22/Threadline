@@ -46,12 +46,15 @@ import { AreaTrend } from "@/components/charts";
 import { viewsTrend } from "@/lib/data/metrics";
 import { publishedAssets } from "@/lib/data/metrics";
 import { cn } from "@/lib/utils/cn";
+import { ClientHome } from "./_client/home";
 
 export const metadata: Metadata = { title: "Home" };
 
 export default async function HomePage({ params }: { params: Promise<{ org: string }> }) {
   const { org: slug } = await params;
   const ctx = await requireOrgPage(slug, "workspace.view");
+
+  if (ctx.role === "client_admin" || ctx.role === "client_member") return <ClientHome ctx={ctx} slug={slug} />;
 
   const canApprove = ctx.can("production.approve") || ctx.can("scripts.approve");
   const [data, target, assets, installation, diagnosis, brief, working, readiness, colleagues] =

@@ -8,7 +8,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
-import { moveWeekOneAction, saveWonNoteAction, sendLoginAction, tickWeekOneAction } from "@/lib/actions/won";
+import { moveWeekOneAction, saveWonNoteAction, sendLoginAction, setNextFilmingAction, tickWeekOneAction } from "@/lib/actions/won";
 import { cn } from "@/lib/utils/cn";
 
 export type StepRow = { key: string; title: string; how: string; due: string; done: boolean; late: boolean; messages: { label: string; text: string }[] };
@@ -84,6 +84,17 @@ export function MoveDates({ orgId, setupCall, session }: { orgId: string; setupC
         <Input id="m-session" name="session" type="datetime-local" defaultValue={session} />
       </Field>
       <SubmitButton variant="outline">Move them</SubmitButton>
+    </ActionForm>
+  );
+}
+
+export function NextFilming({ orgId, value }: { orgId: string; value: string }) {
+  return (
+    <ActionForm action={setNextFilmingAction.bind(null, orgId)} className="mt-3 space-y-3">
+      <Field label="Day and time" htmlFor="m-next">
+        <Input id="m-next" name="next" type="datetime-local" defaultValue={value} />
+      </Field>
+      <SubmitButton variant="outline">Save</SubmitButton>
     </ActionForm>
   );
 }

@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { requireInternal } from "@/lib/auth/guard";
 import { PAYMENTS, dayLabel, keyDays, messagesFor, type Payment } from "@/lib/won/plan";
 import { NOTE_FIELDS, weekOneView } from "@/lib/won/won";
-import { LoginForm, MoveDates, NoteForm, StepList, type StepRow } from "./week-one";
+import { LoginForm, MoveDates, NextFilming, NoteForm, StepList, type StepRow } from "./week-one";
 
 export const metadata: Metadata = { title: "First week" };
 
@@ -69,6 +69,11 @@ export default async function WeekOnePage({ params }: { params: Promise<{ id: st
             <h2 className="text-[19px] font-semibold text-ink">Move the dates</h2>
             <p className="text-[14px] text-muted">Every open step moves too, and so does the refund date.</p>
             <MoveDates key={`${week.setupCallAt.toISOString()}${week.sessionAt.toISOString()}`} orgId={org.id} setupCall={local(week.setupCallAt)} session={local(week.sessionAt)} />
+          </section>
+          <section className={panel}>
+            <h2 className="text-[19px] font-semibold text-ink">Next filming</h2>
+            <p className="text-[14px] text-muted">The date on their Home and Film pages. Change it after each session.</p>
+            <NextFilming key={org.nextFilmingAt?.toISOString() ?? "none"} orgId={org.id} value={org.nextFilmingAt ? local(org.nextFilmingAt) : ""} />
           </section>
           <section className={panel}>
             <h2 className="text-[19px] font-semibold text-ink">From the call</h2>

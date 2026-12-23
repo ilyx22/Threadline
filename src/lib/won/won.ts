@@ -95,6 +95,7 @@ async function layOutWeek(orgId: string, input: WonInput, now: Date): Promise<bo
     await tx.weekOne.create({
       data: { orgId, wonAt: now, setupCallAt: input.setupCallAt, sessionAt: input.sessionAt, clientEmail: input.email, payment: input.payment, phoneModel: input.phoneModel || null, kitAddress: input.kitAddress || null, accounts: input.accounts || null, slackPeople: input.slackPeople || null, firstWin: input.firstWin || null },
     });
+    await tx.organization.update({ where: { id: orgId }, data: { nextFilmingAt: input.sessionAt } });
     await syncSteps(tx, orgId, plan);
     return false;
   });
@@ -116,12 +117,14 @@ async function syncSteps(tx: Prisma.TransactionClient, orgId: string, i: WeekOne
 export async function moveWeek(orgId: string, dates: { setupCallAt: Date; sessionAt: Date }) {
   await prisma.$transaction(async (tx) => {
     await lockWeek(tx, orgId);
-    const w = await tx.weekOne.findUnique({ where: { orgId }, include: { org: { select: { timezone: true } } } });
+    const w = await tx.weekOne.findUnique({ where: { orgId }, include: { org: { select: { timezone: true, nextFilmingAt: true } } } });
     if (!w) throw new WorkflowError("There is no first week for this client.");
     const i: WeekOneInput = { wonAt: w.wonAt, ...dates, payment: w.payment as Payment, timeZone: w.org.timezone };
     const problem = dateProblem(i);
     if (problem) throw new WorkflowError(problem);
     await tx.weekOne.update({ where: { orgId }, data: dates });
+    // Only while the first session is still the next one.
+    if (!w.org.nextFilmingAt || w.org.nextFilmingAt.getTime() === w.sessionAt.getTime()) await tx.organization.update({ where: { id: orgId }, data: { nextFilmingAt: dates.sessionAt } });
     await syncSteps(tx, orgId, i);
   });
 }
@@ -159,7 +162,7 @@ const parsed = <T extends object>(json: string | undefined): Partial<T> => {
 export async function weekOneView(orgId: string) {
   const w = await prisma.weekOne.findUnique({
     where: { orgId },
-    include: { org: { select: { id: true, name: true, slug: true, timezone: true, invitations: { orderBy: { createdAt: "desc" }, take: 1, select: { state: true, email: true } }, brandBrain: { select: { founder: true } } } } },
+    include: { org: { select: { id: true, name: true, slug: true, timezone: true, nextFilmingAt: true, invitations: { orderBy: { createdAt: "desc" }, take: 1, select: { state: true, email: true } }, brandBrain: { select: { founder: true } } } } },
   });
   if (!w) return null;
   const tasks = await prisma.task.findMany({ where: { orgId, entityType: WEEK_ONE }, orderBy: [{ dueDate: "asc" }, { createdAt: "asc" }] });

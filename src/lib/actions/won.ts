@@ -84,6 +84,24 @@ export async function moveWeekOneAction(orgId: string, _prev: ActionResult | nul
   });
 }
 
+/** The next filming date the client sees. */
+export async function setNextFilmingAction(orgId: string, _prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  return guarded(async () => {
+    const admin = await requireInternalStrict("admin.clients.manage");
+    const id = orgIdSchema.parse(orgId);
+    const v = parseForm(z.object({ next: when }), formData);
+    const org = await prisma.organization.findFirst({ where: { id, kind: "client" }, select: { timezone: true } });
+    if (!org) throw new WorkflowError("That client no longer exists.");
+    const at = localTime(v.next, org.timezone);
+    if (at < new Date()) throw new WorkflowError("Pick a time that hasn't passed.");
+    await prisma.organization.update({ where: { id }, data: { nextFilmingAt: at } });
+    await auditInternal(admin.user.id, { orgId: id, action: "client.next_filming", entityType: "organization", entityId: id, summary: "Next filming date set" });
+    revalidatePath("/admin", "layout");
+    revalidatePath("/app", "layout");
+    return okVoid("Saved. The client sees this date now.");
+  });
+}
+
 export async function saveWonNoteAction(orgId: string, _prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   return guarded(async () => {
     await requireInternalStrict("admin.clients.manage");

@@ -62,6 +62,7 @@ export default async function ClientDetailPage({
     recordingReadinessSummary(client.id),
   ]);
   const scope = longFormScope(client.modulesEnabled);
+  const hasWeekOne = (await prisma.weekOne.count({ where: { orgId: client.id } })) > 0;
   const proofView = await proofPermissionView(client.id);
   const engagementRow = await currentEngagement(client.id);
   if (engagementRow && (engagementRow.status === "active" || engagementRow.status === "paused")) await ensurePeriods(engagementRow.id);
@@ -146,6 +147,11 @@ export default async function ClientDetailPage({
       <Breadcrumbs
         items={[{ label: "Clients", href: "/admin/clients" }, { label: client.name }]}
       />
+      {hasWeekOne ? (
+        <ButtonLink href={`/admin/clients/${client.id}/week-one`} variant="outline">
+          First week and next filming date
+        </ButtonLink>
+      ) : null}
 
       <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">

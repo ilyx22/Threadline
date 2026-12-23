@@ -26,7 +26,8 @@ const cspWith = (frameSrc: string) => [
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
-  "media-src 'self' blob:",
+  // Large videos play straight from storage through a signed link.
+  `media-src 'self' blob:${storageOrigin ? ` ${storageOrigin}` : ""}`,
   "font-src 'self' data:",
   `connect-src 'self'${storageOrigin ? ` ${storageOrigin}` : ""}${isProd ? "" : " ws: wss:"}`,
   `frame-src ${frameSrc}`,

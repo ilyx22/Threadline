@@ -203,6 +203,8 @@ model Organization {
   @@index([kind, status])
   @@index([synthetic])
   weekOne WeekOne?
+  /// When we next film together. Shown to the client; set by the owner.
+  nextFilmingAt DateTime?
 }
 
 model Membership {

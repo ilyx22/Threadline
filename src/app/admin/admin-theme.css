@@ -5,8 +5,8 @@
 
    Scoped to .admin-theme, which the admin layout puts on its wrapper and on
    <html> while an admin page is open (so dialogs, sheets and toasts rendered
-   in portals match). The client workspace (/app) never carries the class and
-   keeps the dark tokens from globals.css.
+   in portals match). The client's own pages (/app and /onboarding) use it too;
+   the operator and editor view of a workspace keeps the dark tokens.
 
    Contrast: ink, muted and faint all pass WCAG AA on white and on the canvas.
    ========================================================================== */

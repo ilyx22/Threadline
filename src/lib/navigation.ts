@@ -198,13 +198,34 @@ export function operatorNav(slug: string): NavItem[] {
   ];
 }
 
-/**
- * The client experience.
- *
- * Ordered by what a founder actually does, not by what the system contains:
- * what needs me, record it, approve it, then everything else as status.
- */
+/** The client's four pages. Everything else they can open sits in the account menu. */
 export function clientNav(slug: string): NavItem[] {
+  const base = `/app/${slug}`;
+  return [
+    { key: "home", label: "Home", href: base, icon: Home, capability: "workspace.view" },
+    { key: "watch", label: "Watch", href: `${base}/watch`, icon: Video, capability: "production.view" },
+    { key: "film", label: "Film", href: `${base}/film`, icon: Mic, capability: "recording.view" },
+    { key: "results", label: "Results", href: `${base}/results`, icon: BarChart3, capability: "performance.view" },
+  ];
+}
+
+/** The client's account menu. */
+export function clientMenu(slug: string): { key: string; label: string; href: string; capability: Capability }[] {
+  const base = `/app/${slug}`;
+  return [
+    { key: "reports", label: "Monthly reports", href: `${base}/reports`, capability: "reports.view" },
+    { key: "billing", label: "Payments", href: `${base}/settings/billing`, capability: "billing.view" },
+    { key: "members", label: "People on your team", href: `${base}/settings/members`, capability: "workspace.view" },
+    { key: "settings", label: "Settings", href: `${base}/settings`, capability: "workspace.view" },
+    { key: "help", label: "Get help", href: `${base}/help`, capability: "workspace.view" },
+  ];
+}
+
+/**
+ * What an editor sees: the working menu clients used before December 2026.
+ * Clients keep every one of these pages by URL, with the same permissions.
+ */
+export function teamNav(slug: string): NavItem[] {
   const base = `/app/${slug}`;
   return [
     {
@@ -352,7 +373,7 @@ export function clientNav(slug: string): NavItem[] {
 
 /** The nav for a surface. The one place the two experiences diverge. */
 export function workspaceNav(slug: string, surface: Surface): NavItem[] {
-  return surface === "operator" ? operatorNav(slug) : clientNav(slug);
+  return surface === "operator" ? operatorNav(slug) : teamNav(slug);
 }
 
 /** Secondary destinations reachable from the top bar rather than the sidebar. */
@@ -462,7 +483,10 @@ export function commandTargets(slug: string, surface: Surface = "operator") {
   const base = `/app/${slug}`;
   if (surface === "client") {
     return [
-      { label: "This week", href: base, icon: Home, group: "Navigate" },
+      { label: "Home", href: base, icon: Home, group: "Navigate" },
+      { label: "Watch", href: `${base}/watch`, icon: Video, group: "Navigate" },
+      { label: "Film", href: `${base}/film`, icon: Mic, group: "Navigate" },
+      { label: "Results", href: `${base}/results`, icon: BarChart3, group: "Navigate" },
       { label: "Recording Room", href: `${base}/production/recording`, icon: Video, group: "Navigate" },
       { label: "Approvals", href: `${base}/approvals`, icon: BadgeCheck, group: "Navigate" },
       { label: "Content", href: `${base}/production`, icon: Grid2X2, group: "Navigate" },
