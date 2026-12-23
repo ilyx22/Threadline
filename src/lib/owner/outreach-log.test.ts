@@ -8,11 +8,11 @@ import { ukToday, ymdToDate } from "./kpis";
 const stamp = Date.now();
 const userId = `u-${stamp}`;
 // A day nothing else uses, so counts are exact on a shared database.
-const now = new Date("2031-03-05T09:00:00Z");
+const now = new Date("2032-03-10T09:00:00Z");
 const day = ukToday(now);
 let n = 0;
 const make = (data: Record<string, unknown> = {}) =>
-  prisma.prospect.create({ data: { company: `Tick ${stamp}-${++n}`, channel: "instagram", igHandle: `tick${stamp}${n}`, igStage: "to_dm", state: "new", nextAction: "Send Instagram opener", nextActionDueAt: new Date("2031-03-05T12:00:00Z"), ...data } });
+  prisma.prospect.create({ data: { company: `Tick ${stamp}-${++n}`, channel: "instagram", igHandle: `tick${stamp}${n}`, igStage: "to_dm", state: "new", nextAction: "Send Instagram opener", nextActionDueAt: new Date("2032-03-10T12:00:00Z"), ...data } });
 const counted = async () => (await countedKpis(day, day))[day] ?? {};
 
 before(async () => {
@@ -34,7 +34,7 @@ describe("ticking people off", () => {
     assert.equal(a.igStage, "opener_sent");
     assert.equal(a.outreachStep, "ig_nudge_1");
     assert.equal(a.state, "contacted");
-    assert.equal(a.nextActionDueAt!.toISOString().slice(0, 10), "2031-03-06");
+    assert.equal(a.nextActionDueAt!.toISOString().slice(0, 10), "2032-03-11");
     assert.equal(a.touches.length, 1);
     assert.equal(a.touches[0].messageVersion, "IG-B");
     assert.match(r.next, /1 of 2/);
@@ -80,7 +80,7 @@ describe("ticking people off", () => {
     await tickOff({ prospectId: p.id, step: "ig_nudge_1", count: 0, outcome: "sent", userId, now });
     let a = await prisma.prospect.findUniqueOrThrow({ where: { id: p.id } });
     assert.equal(a.outreachStep, "ig_nudge_2");
-    assert.equal(a.nextActionDueAt!.toISOString().slice(0, 10), "2031-03-08");
+    assert.equal(a.nextActionDueAt!.toISOString().slice(0, 10), "2032-03-13");
     await tickOff({ prospectId: p.id, step: "ig_nudge_2", count: 0, outcome: "sent", userId, now });
     a = await prisma.prospect.findUniqueOrThrow({ where: { id: p.id } });
     assert.equal(a.outreachStep, "li_connect");
