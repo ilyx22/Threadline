@@ -202,6 +202,7 @@ model Organization {
 
   @@index([kind, status])
   @@index([synthetic])
+  weekOne WeekOne?
 }
 
 model Membership {
@@ -3772,4 +3773,28 @@ model OwnerRoutineTick {
 
   @@unique([date, key])
   @@index([date])
+}
+
+/// A client's first week, laid out when the owner presses "Won". One per client.
+/// The dated steps themselves are Task rows with entityType "week_one".
+model WeekOne {
+  id          String   @id @default(cuid())
+  orgId       String   @unique
+  wonAt       DateTime @default(now())
+  setupCallAt DateTime
+  sessionAt   DateTime
+  clientEmail String
+  /// upfront | half | monthly | start
+  payment     String
+  phoneModel  String?
+  kitAddress  String?
+  accounts    String?
+  slackPeople String?
+  firstWin    String?
+  /// The hand-off note, JSON of plain answers.
+  note        String   @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
 }

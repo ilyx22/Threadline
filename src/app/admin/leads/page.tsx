@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/admin/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { requireInternal } from "@/lib/auth/guard";
+import { can } from "@/lib/auth/roles";
 import { leadBoard, leadInbox, leadRecord, type BoardPerson } from "@/lib/leads/applications";
 import { formatDate, formatDateTime } from "@/lib/utils/dates";
 import { cn } from "@/lib/utils/cn";
@@ -13,7 +15,8 @@ const FIT = { good: { label: "Good fit", className: "bg-positive-soft text-posit
 
 /** Who applied, and everyone you are talking to. */
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ lead?: string }> }) {
-  await requireInternal("admin.applications");
+  const admin = await requireInternal("admin.applications");
+  const canWin = can(admin.role, "admin.clients.manage");
   const { lead: leadId } = await searchParams;
   const [inbox, board, record] = await Promise.all([leadInbox(), leadBoard(), leadId ? leadRecord(leadId) : null]);
   const unread = inbox.filter((l) => l.unread || l.askAgain).length;
@@ -45,15 +48,15 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         ) : null}
       </section>
 
-      {record ? <Record record={record} /> : null}
+      {record ? <Record record={record} canWin={canWin} /> : null}
 
       <section className="rounded-lg border border-line bg-elevated p-5 sm:p-6">
         <h2 className="text-[19px] font-semibold text-ink">Everyone you&rsquo;re talking to</h2>
         <p className="text-[14px] text-muted">People land here when they reply, on any channel.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Column title="Replied" count={board.counts.replied} people={board.replied} />
-          <Column title="Call booked" count={board.counts.booked} people={board.booked} />
-          <Column title="Deciding" count={board.counts.deciding} people={board.deciding} />
+          <Column title="Call booked" count={board.counts.booked} people={board.booked} canWin={canWin} />
+          <Column title="Deciding" count={board.counts.deciding} people={board.deciding} canWin={canWin} />
           <Column title="Keep warm" count={board.counts.warm} people={board.warm} empty="Nobody set aside for later." />
         </div>
       </section>
@@ -67,7 +70,7 @@ function FitPill({ fit, askAgain }: { fit: "good" | "not_yet" | null; askAgain?:
   return <span className={cn("rounded-full px-3 py-1 text-[13px] font-medium", FIT[fit].className)}>{FIT[fit].label}</span>;
 }
 
-function Record({ record }: { record: NonNullable<Awaited<ReturnType<typeof leadRecord>>> }) {
+function Record({ record, canWin }: { record: NonNullable<Awaited<ReturnType<typeof leadRecord>>>; canWin: boolean }) {
   const { app: a, history } = record;
   const asked = (v: string | null) => (v && v !== "Not asked" ? v : null);
   const askAgain = a.fit === "not_yet" && a.recheckAt !== null && a.recheckAt <= new Date();
@@ -97,6 +100,15 @@ function Record({ record }: { record: NonNullable<Awaited<ReturnType<typeof lead
       <div className="rounded-[14px] bg-surface p-4">
         <p className="text-[13px] font-semibold text-faint">What&rsquo;s next</p>
         <p className="mt-0.5 text-[15.5px] text-ink">{next}</p>
+        {canWin && a.orgId ? (
+          <ButtonLink href={`/admin/leads/won?application=${a.id}`} variant="outline" className="mt-3">
+            Open their first week
+          </ButtonLink>
+        ) : canWin && !a.outcome && a.status === "call_booked" ? (
+          <ButtonLink href={`/admin/leads/won?application=${a.id}`} variant="accent" size="lg" className="mt-3">
+            They said yes
+          </ButtonLink>
+        ) : null}
         <LeadButtons id={a.id} fit={a.fit} status={a.status} closed={Boolean(a.outcome || a.orgId)} askAgain={askAgain} emailState={a.emailState} roadmapEmailed={a.roadmapHow === "email"} />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
@@ -134,7 +146,7 @@ function Record({ record }: { record: NonNullable<Awaited<ReturnType<typeof lead
   );
 }
 
-function Column({ title, count, people, empty = "Nobody right now." }: { title: string; count: number; people: BoardPerson[]; empty?: string }) {
+function Column({ title, count, people, canWin, empty = "Nobody right now." }: { title: string; count: number; people: BoardPerson[]; canWin?: boolean; empty?: string }) {
   return (
     <div className="rounded-[14px] bg-surface p-3.5">
       <h3 className="flex justify-between px-0.5 text-[14.5px] font-semibold text-ink">
@@ -150,6 +162,11 @@ function Column({ title, count, people, empty = "Nobody right now." }: { title: 
                 <span className="block text-[13px] text-faint">{p.from}</span>
                 <span className={cn("block pt-0.5 text-[13px]", p.late ? "font-medium text-negative" : "text-muted")}>{p.next}</span>
               </Link>
+              {canWin ? (
+                <Link href={`/admin/leads/won?${p.key.startsWith("a") ? "application" : "prospect"}=${p.key.slice(1)}`} aria-label={`${p.name} said yes`} className="mt-1 inline-block px-3 py-1 text-[13.5px] font-medium text-accent hover:underline">
+                  They said yes
+                </Link>
+              ) : null}
             </li>
           ))}
         </ul>

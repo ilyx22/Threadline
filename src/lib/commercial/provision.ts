@@ -53,6 +53,10 @@ export type ProvisionInput = {
    * prospect). The won deal updates that record instead of creating a second.
    */
   existingCrmDealId?: string | null;
+  /** False when nothing may be emailed now: the owner sends the login later. */
+  invite?: boolean;
+  /** False when the caller lays out its own first tasks. */
+  starterTasks?: boolean;
 };
 
 type Actor = { userId: string; name: string; role: Role };
@@ -70,6 +74,10 @@ export async function provisionClientWorkspace(actor: Actor, input: ProvisionInp
       return { org, inviteLink: null, alreadyConverted: true };
     }
     input = { ...input, website: input.website ?? app.website };
+  } else if (input.sourceProspectId) {
+    const p = await prisma.prospect.findUnique({ where: { id: input.sourceProspectId }, select: { orgId: true } });
+    if (!p) throw new ProvisionError("That person no longer exists.");
+    if (p.orgId) return { org: await prisma.organization.findUniqueOrThrow({ where: { id: p.orgId } }), inviteLink: null, alreadyConverted: true };
   }
   const platforms = input.platforms?.length ? input.platforms : MASTER_TEMPLATE.platforms;
 
@@ -107,7 +115,7 @@ export async function provisionClientWorkspace(actor: Actor, input: ProvisionInp
         if (input.seedTemplate !== false) {
           await tx.integration.createMany({ data: INTEGRATIONS.map((i) => ({ orgId: org.id, provider: i.provider, status: "not_configured" })) });
           await tx.socialAccount.createMany({ data: platforms.map((platform) => ({ orgId: org.id, platform, handle: input.slug, isConnected: false })) });
-          await tx.task.createMany({
+          if (input.starterTasks !== false) await tx.task.createMany({
             data: MASTER_TEMPLATE.onboardingTasks.map((t) => ({ orgId: org.id, title: t.title, description: t.description, kind: t.kind, audience: t.audience, priority: t.priority, estimateMin: t.estimateMin })),
           });
         }
@@ -131,11 +139,23 @@ export async function provisionClientWorkspace(actor: Actor, input: ProvisionInp
           if (linked.count !== 1) throw new ProvisionError("That application was converted by someone else just now.");
         }
         if (input.sourceProspectId) {
-          await tx.prospect.updateMany({ where: { id: input.sourceProspectId, orgId: null }, data: { orgId: org.id, convertedAt: new Date(), state: "won" } });
+          const linked = await tx.prospect.updateMany({ where: { id: input.sourceProspectId, orgId: null }, data: { orgId: org.id, convertedAt: new Date(), state: "won" } });
+          if (linked.count !== 1 && !input.sourceApplicationId) throw new ProvisionError("That person was made a client by someone else just now.");
         }
 
         if (input.existingCrmDealId) {
           await tx.crmLink.create({ data: { provider: "attio", entityType: "engagement", entityId: engagement.id, remoteObject: "deals", remoteId: input.existingCrmDealId } });
+        }
+        // Records already copied to Attio while they were a lead now belong to the
+        // client, so the won deal updates that deal instead of making a second.
+        const personId = input.sourceApplicationId ?? org.id;
+        const personType = input.sourceApplicationId ? "application" : "membership";
+        for (const [suffix, entityType, entityId] of [[":company", "organization", org.id], [":person", personType, personId], ["", "engagement", engagement.id]] as const) {
+          if (suffix === "" && input.existingCrmDealId) continue;
+          for (const [type, id] of [["application", input.sourceApplicationId], ["prospect", input.sourceProspectId]] as const) {
+            const remoteObject = suffix === ":company" ? "companies" : suffix === ":person" ? "people" : "deals";
+            if (id && (await tx.crmLink.updateMany({ where: { provider: "attio", remoteObject, entityType: type, entityId: `${id}${suffix}` }, data: { entityType, entityId } })).count) break;
+          }
         }
         // CRM mirror (COM-04): company, founder, and the won deal at its initial value
         // (an update of the existing deal when one was linked above).
@@ -152,7 +172,7 @@ export async function provisionClientWorkspace(actor: Actor, input: ProvisionInp
               entityId: engagement.id,
               name: `${org.name}: Threadline engagement`,
               stage: "won",
-              valueMinor: initialContractValue(engagement.setupFeeMinor, engagement.periodFeeMinor),
+              valueMinor: input.offerKey === "monthly_usd" ? engagement.setupFeeMinor + engagement.periodFeeMinor * engagement.initialPeriods : initialContractValue(engagement.setupFeeMinor, engagement.periodFeeMinor),
               currency: engagement.currency,
               companyEntity,
               personEntity: { type: input.sourceApplicationId ? "application" : "membership", id: personEntity.id },
@@ -169,6 +189,10 @@ export async function provisionClientWorkspace(actor: Actor, input: ProvisionInp
     throw e;
   }
 
+  if (input.invite === false) {
+    await kickCrm(created.outbox);
+    return { org: created.org, inviteLink: null, alreadyConverted: false };
+  }
   const { link } = await createInvitation(actor, created.org, {
     name: input.founder.name,
     email: input.founder.email,

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/client";
 import { kpiValues, routineToday } from "@/lib/data/owner-kpis";
 import { waitingPeople } from "@/lib/inbox/waiting";
 import { newLeadsWhere } from "@/lib/leads/applications";
+import { weekOneDue } from "@/lib/won/won";
 import { fillOpener, openerOfDay, peopleFor } from "@/lib/owner/ig-batch";
 import { OUTREACH_START, addDaysYmd, dailyFloor, kpiDef, ukToday, ymdToDate, type Values } from "@/lib/owner/kpis";
 import { METHODS, STEPS, currentStep, method, methodHref, type Method, type MethodKey, type StepKey } from "@/lib/owner/outreach";
@@ -173,6 +174,8 @@ export async function todayRows(): Promise<{ today: string; rows: TodayRow[]; ne
       rows.push({ key: r.key, time: r.time, title: r.label, detail: r.done ? "Done" : "", done: null, target: null, finished: r.done, href: b.href, minutes: b.minutes, tickKey: r.key });
     }
   }
+  // New clients come before finding new ones.
+  for (const w of await weekOneDue(ymdToDate(addDaysYmd(day.today, 1)))) rows.unshift({ key: `week-${w.orgId}`, time: "Today", title: `${w.name}: first week`, detail: `${w.count} ${w.count === 1 ? "step" : "steps"} due`, done: null, target: null, finished: false, href: `/admin/clients/${w.orgId}/week-one`, minutes: 15, tickKey: null });
   // Methods with no fixed time in the routine still have a target to hit.
   if (routine.kind === "weekday") for (const m of day.methods) if (!placed.has(m.method.key) && (m.target !== null || m.left > 0)) rows.push(methodRow(m, "Any time", false));
   if (day.waiting.length)
@@ -181,7 +184,7 @@ export async function todayRows(): Promise<{ today: string; rows: TodayRow[]; ne
   const timed = rows.filter((r) => /^\d/.test(r.time)).map((r) => ({ key: r.key, time: r.time, label: r.title }));
   const now = currentBlock(timed, ukTimeNow());
   const from = Math.max(0, rows.findIndex((r) => r.key === now));
-  const next = rows.find((r) => r.key === "inbox") ?? rows.slice(from).find((r) => !r.finished) ?? rows.find((r) => !r.finished) ?? null;
+  const next = rows.find((r) => r.key === "inbox") ?? rows.find((r) => r.key.startsWith("week-")) ?? rows.slice(from).find((r) => !r.finished) ?? rows.find((r) => !r.finished) ?? null;
   return { today: day.today, rows, next, waiting: day.waiting.length };
 }
 
