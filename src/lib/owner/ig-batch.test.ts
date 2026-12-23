@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { OPENERS, fillOpener, firstName, normaliseHandle, openerOfDay, parseCsv, parseIgBatch } from "./ig-batch";
+import { OPENERS, fillOpener, firstName, normaliseHandle, openerOfDay, parseCsv, peopleFor, parseIgBatch } from "./ig-batch";
 
 describe("Instagram batch import", () => {
   it("parses quoted CSV fields", () => {
@@ -26,6 +26,16 @@ describe("Instagram batch import", () => {
 
   it("refuses a CSV without a handle column", () => {
     assert.throws(() => parseIgBatch("name,firm\nA,B"));
+  });
+
+  it("names the niche from the lead's hashtag, and falls back to founders", () => {
+    assert.equal(peopleFor("Instagram sweep 2026-12-22: https://instagram.com/acme (score 5 · 1200 followers · cpafirm)"), "accounting firm owners");
+    assert.equal(peopleFor("Instagram sweep 2026-12-27: https://instagram.com/x (score 4 · 10 followers · aiconsulting)"), "AI founders");
+    assert.equal(peopleFor("Met at an event (nope)"), "founders");
+    assert.equal(peopleFor(null), "founders");
+    const b = fillOpener(OPENERS.B, { name: "Jane", firm: "Acme", people: "law firm owners" });
+    assert.match(b, /a lot of law firm owners I see/);
+    assert.doesNotMatch(b + fillOpener(OPENERS.C, { name: "Jane", firm: "Acme" }), /[{}]/);
   });
 
   it("fills openers and alternates B and C by day", () => {

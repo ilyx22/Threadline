@@ -30,7 +30,10 @@ def save(n, x): json.dump(x, open(P(n), "w", encoding="utf-8"), indent=1)
 
 NICHES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ig_niches.json"), encoding="utf-8"))
 NICHE = opt("--niche", "accounting")
-if NICHE not in NICHES: sys.exit("unknown niche; choose: " + ", ".join(k for k in NICHES if not k.startswith("_")))
+AUTO = NICHE == "auto"  # --niche auto: next one in _rotation; only moves on after a finished run
+if AUTO: NICHE = NICHES["_rotation"][load("rotation.json", {"next": 0})["next"] % len(NICHES["_rotation"])]
+print("niche:", NICHE)
+if NICHE not in NICHES or NICHE.startswith("_"): sys.exit("unknown niche; choose: " + ", ".join(k for k in NICHES if not k.startswith("_")))
 N = NICHES[NICHE]
 CANDIDATE_TAGS = N["tags"]
 NICHE_STATE = os.path.join(STATE, NICHE); os.makedirs(NICHE_STATE, exist_ok=True)
@@ -78,6 +81,7 @@ seen |= set(owner_tag); save("seen.json", sorted(seen))
 # 4. free rules
 NONUS = re.compile(r"(\buk\b|united kingdom|london|india|australia|aussie|canada|toronto|nigeria|lagos|south africa|dubai|uae|pakistan|philippines|hmrc|gst|\bca\s*\(|chartered accountant|\.co\.uk|\.com\.au|\.ca/|\.in/|\.za|\.ng|\.pk)", re.I)
 VENDOR = re.compile(r"(software|app\b|saas|we help (cpas|accountants|firms)|for accountants|for cpas|leads for|course|academy|students?|exam|study)", re.I)
+if N.get("software_ok"): VENDOR = re.compile(r"(\bcourse|academy|\bstudents?\b|\bexam\b)", re.I)
 cut = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)
 def recent(x):
     ts = [q.get("timestamp") for q in (x.get("latestPosts") or []) if q.get("timestamp")]
@@ -131,6 +135,7 @@ fn = os.path.join(NICHE_STATE, f"leads_{dt.date.today().isoformat()}.csv")
 with open(fn, "w", newline="", encoding="utf-8") as f:
     w = csv.DictWriter(f, fieldnames=list(leads[0].keys()) if leads else ["handle"]); w.writeheader(); w.writerows(leads)
 print(f"LEADS {len(leads)} | spend ${spent:.2f} | file {fn}")
+if AUTO and profiles and not (pool and not verdict): save("rotation.json", {"next": load("rotation.json", {"next": 0})["next"] + 1, "last": NICHE, "date": dt.date.today().isoformat()})
 print("top tags:", ", ".join(f"{t} {yield_of(t):.0%}" for t in sorted(tags, key=yield_of, reverse=True)[:8]))
 
 # 7. optional: deliver straight into backend Prospects (same logic as the admin upload)

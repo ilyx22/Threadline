@@ -5,6 +5,8 @@
  * ig-batch.test.ts.
  */
 
+import niches from "../../../scripts/research/ig_niches.json";
+
 export const IG_STAGES = [
   "to_dm",
   "opener_sent",
@@ -132,17 +134,31 @@ export function firstName(name: string): string {
 
 /** SOP section B openers. Odd days of the month send B, even days C. */
 export const OPENERS = {
-  B: "Hey {name}, a lot of fractional CFOs I see want more clients from content but have no time to post. Same for {firm}? I can write you a free video script if useful.",
-  C: "Hey {name}, quick one. Is {firm} taking on new clients in 2027? I wrote a 30-second video script for firms like yours. Mind if I send it over? It's free.",
+  B: "Hey {name}, a lot of {people} I see want more clients from content but have no time to post. Same for {firm}? I can write you a free video script if useful.",
+  C: "Hey {name}, quick one. Is {firm} taking on new clients in 2027? I can write you a 30-second video script to help bring them in, free. Want it?",
 } as const;
+
+/** Hashtag -> how to name that niche in an opener ("law firm owners"). */
+const PEOPLE_BY_TAG = new Map<string, string>();
+for (const [key, n] of Object.entries(niches)) {
+  if (key.startsWith("_") || typeof n === "string" || Array.isArray(n)) continue;
+  for (const tag of n.tags) if (!PEOPLE_BY_TAG.has(tag.toLowerCase())) PEOPLE_BY_TAG.set(tag.toLowerCase(), n.people);
+}
+
+/** Reads the sweep's hashtag from the end of a prospect's source note; "founders" when it isn't known. */
+export function peopleFor(sourceNote: string | null | undefined): string {
+  const tag = /([a-z0-9_]+)\)\s*$/i.exec(sourceNote ?? "")?.[1]?.toLowerCase();
+  return (tag && PEOPLE_BY_TAG.get(tag)) || "founders";
+}
 
 export function openerOfDay(ymd: string): "B" | "C" {
   return Number(ymd.slice(8, 10)) % 2 === 1 ? "B" : "C";
 }
 
-export function fillOpener(template: string, p: { name: string; firm: string; detail?: string | null }): string {
+export function fillOpener(template: string, p: { name: string; firm: string; detail?: string | null; people?: string }): string {
   return template
     .replace(/\{name\}/g, firstName(p.name))
     .replace(/\{firm\}/g, p.firm.trim() || "your firm")
+    .replace(/\{people\}/g, p.people || "founders")
     .replace(/\{detail\}/g, (p.detail ?? "").trim());
 }

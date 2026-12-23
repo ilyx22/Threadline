@@ -22,7 +22,7 @@ export const FILE_SOPS: FileSop[] = [
     title: "Instagram DMs + email replies",
     summary: "Daily DM routine, openers, the reply decision tree, what to log, and how to answer interested email leads.",
     file: "instagram-dms-email-replies.md",
-    updated: "22 Dec 2026",
+    updated: "23 Dec 2026",
     tags: ["Instagram", "Email", "Outreach"],
   },
 ];

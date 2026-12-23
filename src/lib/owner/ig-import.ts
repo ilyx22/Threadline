@@ -5,7 +5,7 @@ import { addDaysYmd, igDmFloor, isWeekday, ukToday, ymdToDate } from "@/lib/owne
 
 /**
  * Creates "to DM" Instagram prospects from sweep rows, deduped by handle, with due
- * dates spread over weekdays at the day's ramp (10 / 20 / 30). Never contacts anyone.
+ * dates spread over weekdays at the day's ramp (10, then 15). Never contacts anyone.
  * Shared by the admin upload and the weekly sweep (scripts/research/ig_import.ts).
  */
 function nextWeekday(ymd: string): string {

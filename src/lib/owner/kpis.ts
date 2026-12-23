@@ -95,17 +95,16 @@ const from =
   (ymd: string): number | null =>
     start !== null && ymd >= start ? n : null;
 
-/** Instagram DMs ramp: 10/day (4–10 Jan), 20/day (11–17 Jan), 30/day from 18 Jan 2027. */
+/** Instagram DMs: 10/day (4–10 Jan), then capped at 15/day from 11 Jan 2027 to match the weekly lead sweep. */
 export function igDmFloor(ymd: string): number | null {
   if (ymd < OUTREACH_START) return null;
   if (ymd < "2027-01-11") return 10;
-  if (ymd < "2027-01-18") return 20;
-  return 30;
+  return 15;
 }
 
 export const KPIS: KpiDef[] = [
   // Logged by you
-  { key: "ig_dms", source: MANUAL, kind: "count", label: "Instagram openers sent", group: "Instagram", floor: igDmFloor, days: "weekdays", note: "Ramps 10 → 20 → 30 a day over January" },
+  { key: "ig_dms", source: MANUAL, kind: "count", label: "Instagram openers sent", group: "Instagram", floor: igDmFloor, days: "weekdays", note: "10 a day in week 1, then 15 a day" },
   { key: "ig_replies", source: MANUAL, kind: "rate", label: "Instagram replies", group: "Instagram", of: "ig_dms", floorRate: 0.05, floorLabel: "5% of openers", from: OUTREACH_START },
   { key: "ig_positive", source: MANUAL, kind: "rate", label: "Positive (yes to the script)", group: "Instagram", of: "ig_dms", floorRate: 0.04, targetRate: 0.06, floorLabel: "4% of openers", targetLabel: "6%", from: OUTREACH_START },
   { key: "ig_scripts", source: MANUAL, kind: "count", label: "Scripts sent", group: "Instagram", floor: () => null, days: "all", noFloor: true },

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { EmptyState } from "@/components/ui/feedback";
-import { IG_STAGES, IG_STAGE_LABEL, OPENERS, fillOpener, openerOfDay, type IgStage } from "@/lib/owner/ig-batch";
+import { IG_STAGES, IG_STAGE_LABEL, OPENERS, fillOpener, openerOfDay, peopleFor, type IgStage } from "@/lib/owner/ig-batch";
 import { addDaysYmd, igDmFloor, ukToday, ymdToDate } from "@/lib/owner/kpis";
 import { ImportIgBatchButton } from "../ig-import";
 import { IgRowActions } from "./ig-row-actions";
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Instagram: to DM today" };
 
 /**
  * Instagram: to DM today. The next N "To DM" prospects (N = the day's ramp:
- * 10, 20, then 30), each with both openers filled in and one-click copy.
+ * 10, then capped at 15), each with both openers filled in and one-click copy.
  */
 export default async function InstagramQueuePage() {
   await requireInternal("acquisition.view");
@@ -30,7 +30,7 @@ export default async function InstagramQueuePage() {
       where: { igStage: "to_dm" },
       orderBy: [{ nextActionDueAt: "asc" }, { createdAt: "asc" }],
       take: n,
-      select: { id: true, company: true, contactName: true, igHandle: true, igDetail: true, igStage: true, website: true },
+      select: { id: true, company: true, contactName: true, igHandle: true, igDetail: true, igStage: true, website: true, sourceNote: true },
     }),
     prisma.prospect.count({
       where: { igStage: "opener_sent", igStageAt: { gte: ymdToDate(today), lt: ymdToDate(addDaysYmd(today, 1)) } },
@@ -77,7 +77,7 @@ export default async function InstagramQueuePage() {
       ) : (
         <ol className="space-y-3">
           {queue.map((p, i) => {
-            const fill = (t: string) => fillOpener(t, { name: p.contactName ?? "", firm: p.company, detail: p.igDetail });
+            const fill = (t: string) => fillOpener(t, { name: p.contactName ?? "", firm: p.company, detail: p.igDetail, people: peopleFor(p.sourceNote) });
             const order: ("B" | "C")[] = opener === "B" ? ["B", "C"] : ["C", "B"];
             return (
               <li key={p.id} className="rounded-lg border border-line bg-elevated p-4">

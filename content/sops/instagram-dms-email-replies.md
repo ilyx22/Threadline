@@ -1,32 +1,33 @@
 # SOP: Instagram DMs and email-lead replies
-Version 22 Dec 2026. Sources: Imperium "DM Sorcery" (Charlie Morgan's academy), Fazio reply method, Carver setter checklist. Adapted for Threadline. Rules: no price in writing, no claimed results, no links or emoji in the first message.
+Version 23 Dec 2026. Sources: Imperium "DM Sorcery" (Charlie Morgan's academy), Fazio reply method, Carver setter checklist. Adapted for Threadline. Rules: no price in writing, no claimed results, no links or emoji in the first message.
 
 ---
 
 ## A. Instagram: daily routine
-1. **Before the first sitting (5 min):** open the Sunday batch in backend Prospects (filter: Instagram, status "To DM"). That's today's 10 / 20 / 30.
+1. **Before the first sitting (5 min):** open the Sunday batch in backend Prospects (filter: Instagram, status "To DM"). That's today's 10, or 15 from 11 Jan.
 2. **Each sitting (08:30, 12:00, 16:00):**
    - first reply to everyone who answered;
    - then send new openers;
    - log every send and reply in the KPIs tab.
 3. **Before each DM:** look at their profile for 20 seconds and pick one detail (a recent post, their niche, their city). This goes in `{detail}`.
-4. **Per-account ramp:** 10 a day from 4 Jan, 20 from 11 Jan, 30 from 18 Jan. Never more than about 10 an hour.
+4. **Per-account ramp:** 10 a day from 4 Jan, then 15 a day from 11 Jan. 15 is the cap: it matches the leads the weekly search finds. Never more than about 10 an hour.
 5. **Manual top-up** (Morgan's method, also the fallback if the batch is thin):
-   - open a niche hashtag (#cpafirm, #accountingfirm, #fractionalcfo, #taxstrategy), sort by Recent;
+   - open a hashtag for that week's niche (#lawfirmowner, #cpafirm, #businessconsultant), sort by Recent;
    - open accounts that post as a firm or owner;
    - check "Similar accounts" on each good one;
    - keep: US, firm or owner (not a student or vendor), real website, posted in the last 30 days.
 
 ## B. Instagram: openers (test B and C; change nothing for the first 100 sends each)
-- **B:** "Hey {name}, a lot of fractional CFOs I see want more clients from content but have no time to post. Same for {firm}? I can write you a free video script if useful."
-- **C:** "Hey {name}, quick one. Is {firm} taking on new clients in 2027? I wrote a 30-second video script for firms like yours. Mind if I send it over? It's free."
-- **A** (later, once the 3-founder breakdown exists): "Hey {name}, I put together a breakdown of 3 accounting firm founders getting client conversations from short videos. Happy to send it over, free. Want it? A thumbs up works."
+- **B:** "Hey {name}, a lot of {people} I see want more clients from content but have no time to post. Same for {firm}? I can write you a free video script if useful."
+- **C:** "Hey {name}, quick one. Is {firm} taking on new clients in 2027? I can write you a 30-second video script to help bring them in, free. Want it?"
+- **A** (later, once the 3-founder breakdown exists): "Hey {name}, I put together a breakdown of 3 {people} getting client conversations from short videos. Happy to send it over, free. Want it? A thumbs up works."
+- `{people}` is filled in for you from the niche the lead came from: "law firm owners", "consultants", "AI founders". If the niche isn't known, it says "founders".
 - Alternate B and C by day (odd days B, even days C), and log which one went out.
 
 ## C. Instagram: when they reply (the decision tree)
 | They say | You send next |
 |---|---|
-| **No reply after 24 h** | One nudge: "Hey {name}, just bumping this in case it got buried. Still happy to send the script over." Then stop. |
+| **No reply after 24 h** | Nudge 1: "Hey {name}, just bumping this in case it got buried. Still happy to write that script for {firm}." Nudge 2, three days later: "Last one from me, {name}. If video's on your list this year, say the word and I'll write it." Then stop here and connect on LinkedIn instead. |
 | **"Sure" / "yes" / thumbs up** | Q1: "Great. So I make it relevant, what does {firm} mainly sell, and who's the ideal client?" |
 | They answer Q1 | Q2: "Got it. Roughly how many new clients a month now, and where do most come from: referrals, ads, something else?" |
 | They answer Q2 | Q3: "Last one. Have you tried video before, or is it mainly time that stops you?" |
@@ -39,7 +40,7 @@ Version 22 Dec 2026. Sources: Imperium "DM Sorcery" (Charlie Morgan's academy), 
 | **"Not interested"** | "No problem, thanks for letting me know. All the best with {firm}." Mark as Lost (Not interested). Never push. |
 | **Not a fit** (not US, students, vendors, tiny) | Answer politely, then mark as Lost (Not a fit). |
 
-**Disqualify early when:** outside the US, a student, selling to accountants rather than being one, or clearly a solo side hustle.
+**Disqualify early when:** outside the US, a student, selling to that niche rather than being in it, or clearly a solo side hustle.
 
 ## D. Instagram: what to log (KPIs tab plus Prospects stage)
 Opener sent → Replied → Positive (said yes to the script) → Script sent → Link sent → Booked.

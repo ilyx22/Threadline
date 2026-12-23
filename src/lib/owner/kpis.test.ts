@@ -20,14 +20,14 @@ import { routineFor } from "./routine";
 const def = (k: string) => kpiDef(k) as KpiDef;
 
 describe("owner KPI floors", () => {
-  it("ramps the Instagram DM floor 10 → 20 → 30 from 4 Jan 2027", () => {
+  it("ramps the Instagram DM floor from 10 to a cap of 15 from 4 Jan 2027", () => {
     assert.equal(igDmFloor("2027-01-03"), null);
     assert.equal(igDmFloor("2027-01-04"), 10);
     assert.equal(igDmFloor("2027-01-10"), 10);
-    assert.equal(igDmFloor("2027-01-11"), 20);
-    assert.equal(igDmFloor("2027-01-17"), 20);
-    assert.equal(igDmFloor("2027-01-18"), 30);
-    assert.equal(igDmFloor("2027-06-01"), 30);
+    assert.equal(igDmFloor("2027-01-11"), 15);
+    assert.equal(igDmFloor("2027-01-17"), 15);
+    assert.equal(igDmFloor("2027-01-18"), 15);
+    assert.equal(igDmFloor("2027-06-01"), 15);
   });
 
   it("applies outreach floors on weekdays only, from 4 Jan", () => {

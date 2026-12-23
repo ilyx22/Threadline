@@ -32,7 +32,7 @@ export function ImportIgBatchButton() {
               />
               <p className="text-[12px] leading-relaxed text-faint">
                 Each row becomes a prospect at &ldquo;To DM&rdquo;, highest score first, dated across weekdays at
-                the day&rsquo;s ramp (10, 20, then 30). The detail column fills {"{detail}"} for the opener.
+                the day&rsquo;s ramp (10, then 15). The detail column fills {"{detail}"} for the opener.
               </p>
             </DialogBody>
             <DialogFooter>
