@@ -418,6 +418,7 @@ export const ADMIN_NAV: (NavItem & { group: AdminNavGroup })[] = [
   { key: "clients", label: "Clients", href: "/admin/clients", icon: Building2, capability: "admin.clients.manage", group: "Everything else" },
   { key: "kpis", label: "Numbers", href: "/admin/kpis", icon: ListChecks, capability: "acquisition.view", group: "Everything else" },
 
+  { key: "copy-check", label: "Check my words", href: "/admin/copy-check", icon: BadgeCheck, capability: "acquisition.view", group: "More" },
   { key: "due", label: "Everything due", href: "/admin/due", icon: Clock, capability: "acquisition.view", group: "More" },
   { key: "prospects", label: "All prospects", href: "/admin/prospects", icon: Route, capability: "acquisition.view", group: "More" },
   { key: "applications", label: "All applications", href: "/admin/applications", icon: FileText, capability: "admin.applications", group: "More" },

@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db/client";
 import {
   KPIS,
+  OUTREACH_START,
   addDaysYmd,
   dailyFloor,
   dateToYmd,
@@ -146,31 +147,49 @@ export async function acquisitionOverview(): Promise<AcquisitionOverview> {
   };
 }
 
+/** Below these, a rate is luck, not a signal. */
+const ENOUGH_SENT = 20;
+const ENOUGH_CALLS = 3;
+
+const FIX_HREF: Record<ChannelKey, string> = { instagram: "/admin/sales/instagram", linkedin: "/admin/sales/linkedin", dream100: "/admin/sales/dream-100", calls: "/admin/sales/cold-calls", email: "/admin/sales/cold-email", inbound: "/admin/content" };
+
+export type FixFirst = { state: "fix" | "not_enough" | "ok"; title: string; detail: string; href: string | null };
+
+/** The one thing to fix, or an honest "not enough data yet". */
+export function fixFirst(o: AcquisitionOverview): FixFirst {
+  if (o.today < OUTREACH_START) return { state: "not_enough", title: "Not enough data yet", detail: "Outreach starts on Monday 4 January. Once there are numbers, your weakest step shows up here.", href: null };
+  const weak = weakestStep(o);
+  if (weak) return { state: "fix", ...weak };
+  const judged = o.rows.some((r) => r.replyFloor !== null && r.thisWeek.sent >= ENOUGH_SENT) || o.calls.booked >= ENOUGH_CALLS;
+  if (!judged) return { state: "not_enough", title: "Not enough data yet", detail: `It takes ${ENOUGH_SENT} messages on one channel, or ${ENOUGH_CALLS} booked calls, in a week to say what's working. Keep sending.`, href: null };
+  return { state: "ok", title: "Nothing is below its floor", detail: "Keep going. Don't change anything that's working.", href: null };
+}
+
 /** The single weakest step this week, in plain words. Null when nothing is weak. */
-export function weakestStep(o: AcquisitionOverview): { title: string; detail: string } | null {
+export function weakestStep(o: AcquisitionOverview): { title: string; detail: string; href: string } | null {
   const ig = o.rows.find((r) => r.key === "instagram")!;
   if (o.igQueued > 0 && ig.thisWeek.sent === 0) {
-    return { title: `Instagram: ${o.igQueued} queued, 0 sent yet`, detail: "Open the to-DM list and send today's batch." };
+    return { title: `Instagram: ${o.igQueued} queued, 0 sent yet`, detail: "Open Instagram and send today's list.", href: FIX_HREF.instagram };
   }
-  const candidates: { score: number; title: string; detail: string }[] = [];
+  const candidates: { score: number; title: string; detail: string; href: string }[] = [];
   for (const r of o.rows) {
     if (r.sendFloorToDate && r.sendFloorToDate > 0) {
       const ratio = r.thisWeek.sent / r.sendFloorToDate;
       if (ratio < 1)
-        candidates.push({ score: ratio, title: `${r.label}: ${r.thisWeek.sent} ${r.sentLabel} vs ${r.sendFloorToDate} floor so far`, detail: "Volume is the gap. Block the time and send." });
+        candidates.push({ score: ratio, title: `${r.label}: ${r.thisWeek.sent} ${r.sentLabel} vs ${r.sendFloorToDate} floor so far`, detail: "Volume is the gap. Block the time and send.", href: FIX_HREF[r.key] });
     }
-    if (r.replyFloor && r.thisWeek.sent >= 20) {
+    if (r.replyFloor && r.thisWeek.sent >= ENOUGH_SENT) {
       const rate = r.thisWeek.replies / r.thisWeek.sent;
       const ratio = rate / r.replyFloor;
       if (ratio < 1)
-        candidates.push({ score: ratio, title: `${r.label}: ${(rate * 100).toFixed(1)}% ${r.replyLabel} vs ${(r.replyFloor * 100).toFixed(1)}% floor`, detail: "The message is the gap. Change one thing in the opener." });
+        candidates.push({ score: ratio, title: `${r.label}: ${(rate * 100).toFixed(1)}% ${r.replyLabel} vs ${(r.replyFloor * 100).toFixed(1)}% floor`, detail: "The message is the gap. Change one thing in the opener.", href: FIX_HREF[r.key] });
     }
   }
   const c = o.calls;
-  if (c.booked >= 3 && c.held / c.booked < 0.7)
-    candidates.push({ score: c.held / c.booked / 0.7, title: `Show-up: ${c.held} of ${c.booked} calls held`, detail: "Confirm the day before and send the reminder." });
-  if (c.held >= 3 && c.won / c.held < 0.2)
-    candidates.push({ score: c.won / c.held / 0.2, title: `Close rate: ${c.won} won from ${c.held} calls`, detail: "Review the call recordings against the script." });
+  if (c.booked >= ENOUGH_CALLS && c.held / c.booked < 0.7)
+    candidates.push({ score: c.held / c.booked / 0.7, title: `Show-up: ${c.held} of ${c.booked} calls held`, detail: "Confirm the day before and send the reminder.", href: "/admin/calendar" });
+  if (c.held >= ENOUGH_CALLS && c.won / c.held < 0.2)
+    candidates.push({ score: c.won / c.held / 0.2, title: `Close rate: ${c.won} won from ${c.held} calls`, detail: "Paste your last call's transcript and see what you missed.", href: "/admin/leads" });
   candidates.sort((a, b) => a.score - b.score);
-  return candidates[0] ? { title: candidates[0].title, detail: candidates[0].detail } : null;
+  return candidates[0] ? { title: candidates[0].title, detail: candidates[0].detail, href: candidates[0].href } : null;
 }

@@ -27,9 +27,10 @@ import {
   type Values,
   type WeekStatus,
 } from "@/lib/owner/kpis";
+import { cn } from "@/lib/utils/cn";
 import { KpiInput } from "../_components/kpi-input";
 import { ExpandAll, KpiGroup } from "../_components/kpi-group";
-import { clientsPerMonth } from "@/lib/data/acquisition-overview";
+import { acquisitionOverview, clientsPerMonth, fixFirst } from "@/lib/data/acquisition-overview";
 import { kpiNeed, needTone, type Need } from "@/lib/owner/plan";
 import { KpiBars } from "../_components/kpi-bars";
 import { RoutinePanel } from "../_components/routine-panel";
@@ -79,6 +80,7 @@ export default async function KpisPage({
   const date = params.date && isYmd(params.date) && params.date <= today ? params.date : today;
 
   const [values, goal, typed, countedAll] = await Promise.all([kpiValues(date), clientsPerMonth(), typedKeys(date), autoKpiValues(date, date)]);
+  const fix = fixFirst(await acquisitionOverview());
   const counted = countedAll[date] ?? {};
   const flagged = KPIS.filter((k) => belowTwoWeeksRunning(k, date, values));
   const isFriday = weekdayOf(date) === 5;
@@ -116,6 +118,21 @@ export default async function KpisPage({
           </>
         }
       />
+
+      <section aria-labelledby="fix-h" className={cn("flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-elevated p-5 sm:p-6", fix.state === "fix" ? "border-2 border-accent" : "border-line")}>
+        <div className="min-w-0 max-w-2xl">
+          <h2 id="fix-h" className="text-[14px] font-semibold text-faint">
+            Fix this first
+          </h2>
+          <p className="text-[20px] font-semibold leading-tight text-ink">{fix.title}</p>
+          <p className="mt-1 text-[14.5px] text-muted">{fix.detail}</p>
+        </div>
+        {fix.href ? (
+          <ButtonLink href={fix.href} variant="accent" size="lg">
+            Fix it
+          </ButtonLink>
+        ) : null}
+      </section>
 
       {flagged.length > 0 ? (
         <Notice tone="warning" icon={RefreshCcw} title={isFriday ? "Friday review: change one thing" : "Below floor two weeks running"}>
