@@ -275,11 +275,15 @@ Current body:
 """
 ${input.body.slice(0, 6000)}
 """
+${input.cta ? `\nCurrent call to action (stays as it is):\n"""\n${input.cta}\n"""\n` : ""}
+List in "claims" every fact, number, name or result in your revision that is not in the current script,
+with the reason it needs checking. An empty list means you added none.
 
 Return JSON:
 {
   "hook": string,
   "body": string,
+  "claims": [{ "text": string, "reason": string }],
   "changeSummary": string   // one sentence describing what you changed and why
 }
 `.trim(),

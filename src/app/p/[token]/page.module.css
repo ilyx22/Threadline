@@ -12,6 +12,7 @@
 .video{display:grid;place-items:center;align-content:center;gap:14px;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:var(--ink);color:#fff;font:600 19px/1.4 inherit;font-family:inherit;text-align:center;padding:18px;cursor:pointer}
 div.video{cursor:default}.video p{margin:0}
 iframe.video{padding:0}
+.clip{max-width:340px}.clip .video{aspect-ratio:9/16}
 .play{width:68px;height:68px;border-radius:50%;background:#fff;display:grid;place-items:center}
 .play::after{content:"";border-left:20px solid var(--ink);border-top:12px solid transparent;border-bottom:12px solid transparent;margin-left:5px}
 .main .under{font-weight:600;margin:12px 0 0}

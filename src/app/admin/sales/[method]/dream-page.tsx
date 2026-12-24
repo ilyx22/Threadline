@@ -7,7 +7,7 @@ import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
-import { importDream100Action, publishPageAction, setVideoAction } from "@/lib/actions/dream100";
+import { importDream100Action, publishPageAction, setClipAction, setVideoAction } from "@/lib/actions/dream100";
 import type { Person } from "@/lib/data/workday";
 
 /** Their page: what we noticed, the video, the link, and whether they opened it. */
@@ -25,6 +25,7 @@ export function DreamPage({ person, canManage }: { person: Person; canManage: bo
         </p>
       </div>
       {p.noticed ? <p className="text-[14px] text-muted">{p.noticed}</p> : null}
+      {person.linkedIn !== "none" ? <p className="text-[14px] text-muted">{person.linkedIn === "accepted" ? "Connected on LinkedIn." : "LinkedIn request sent, not accepted yet."}</p> : null}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px]">
         {p.ready ? (
           <a href={p.path} target="_blank" rel="noreferrer" className={link}>
@@ -38,6 +39,16 @@ export function DreamPage({ person, canManage }: { person: Person; canManage: bo
         ))}
         {p.live ? <CopyButton value={p.url} label="Copy link" /> : null}
       </div>
+      {canManage && p.ready ? (
+        <ActionForm action={setClipAction} onSuccess={() => router.refresh()} className="flex items-end gap-2 border-t border-line-soft pt-3">
+          <input type="hidden" name="id" value={person.id} />
+          <label className="min-w-0 flex-1 text-[13px] text-faint">
+            A finished clip from their own footage (optional). Upload it to YouTube as unlisted, or to Loom
+            <input name="url" type="url" defaultValue={p.clipUrl ?? ""} placeholder="https://www.youtube.com/shorts/…" className="mt-1 block h-11 w-full rounded-md border border-line-strong bg-elevated px-3 text-[15px] text-ink" />
+          </label>
+          <SubmitButton variant="outline" size="lg">Save</SubmitButton>
+        </ActionForm>
+      ) : null}
       {canManage && p.ready ? (
         <div className="flex flex-wrap items-end gap-3 border-t border-line-soft pt-3">
           <ActionForm action={setVideoAction} onSuccess={() => router.refresh()} className="flex min-w-[240px] flex-1 items-end gap-2">

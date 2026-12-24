@@ -709,13 +709,17 @@ export async function refineScriptAction(
       body: refined.body,
       cta: current.cta,
       filmingNotes: current.filmingNotes,
-      claims: parseJson<Claim[]>(current.claims, []),
+      // Anything the revision added goes through the same fact check as a new script.
+      claims: [...parseJson<Claim[]>(current.claims, []), ...refined.newClaims],
       contextUsed: parseStringArray(current.contextUsed),
       changeSummary:
         refined.changeSummary ||
         `${REFINE_INSTRUCTIONS[input.instruction].label}${refined.meta.isDemo ? " (demo mode)" : ""}`,
       generatedBy: "ai_refine",
     });
+    if (refined.newClaims.length > 0 && script.qaState !== "ai_draft") {
+      await prisma.script.update({ where: { id: scriptId }, data: { qaState: "needs_fact_check" } });
+    }
 
     await audit(ctx, {
       action: "script.refine",

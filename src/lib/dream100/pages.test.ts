@@ -4,7 +4,8 @@ import { prisma } from "@/lib/db/client";
 import { slackOpenedText, logNotifier, setOwnerNotifier } from "@/lib/inbox/notify";
 import { dream100Message } from "@/lib/owner/outreach-copy";
 import { PEOPLE, embedUrl, notAllowed, type Package } from "./content";
-import { importPeople, pageByToken, pageInfo, publish, recordSeen, setVideo } from "./pages";
+import { importPeople, pageByToken, pageInfo, publish, recordSeen, setClip, setVideo } from "./pages";
+import { tickOff } from "@/lib/owner/outreach-log";
 
 const stamp = Date.now();
 const LOOM = "https://www.loom.com/share/67f8470e5d5a477d93e2d0cc13ede89c";
@@ -112,5 +113,32 @@ describe("Dream 100 words and links", () => {
   });
   it("puts only a name and a link in the alert", () => {
     assert.equal(slackOpenedText({ prospectId: "p1", name: "<!channel> Jo" }, "https://t.test"), "&lt;!channel&gt; Jo just opened their page. Message them now. <https://t.test/admin/sales/dream-100?who=p1|Open it>");
+  });
+
+  it("keeps the video on a live page, won't count a dead link as sent, and shows the clip", async () => {
+    await importPeople(prisma, [person("safe", { content, links: [{ label: "LinkedIn", url: "https://www.linkedin.com/in/Safe-One/" }] })]);
+    const p = await find("safe");
+    assert.equal(p.linkedinUrl, "https://www.linkedin.com/in/safe-one/");
+    const sent = () => tickOff({ prospectId: p.id, step: "loom", count: 0, outcome: "sent", userId: "u" });
+    await assert.rejects(sent(), /isn't live/);
+    await setVideo(p.id, LOOM);
+    await publish(p.id, true);
+    await assert.rejects(setVideo(p.id, null), /Take the page down/);
+    await assert.rejects(setClip(p.id, "https://evil.example/x"), /Loom or YouTube/);
+    await setClip(p.id, "https://www.youtube.com/shorts/abcdefghijk");
+    assert.match((await pageByToken(p.page!.token, false))!.clip!, /youtube-nocookie/);
+    assert.match(dream100Message("loom", (await pageInfo(p.id))!)!, /a clip we cut/);
+    await sent();
+    // Now being talked to: importing them again must not move them.
+    await prisma.prospect.update({ where: { id: p.id }, data: { channel: "cold call" } });
+    await importPeople(prisma, [person("safe", { content })]);
+    assert.equal((await find("safe")).channel, "cold call");
+  });
+
+  it("moves someone never written to from another list onto this one", async () => {
+    await prisma.prospect.create({ data: { company: `D100 ${stamp} moved`, contactName: "Test moved", channel: "cold call", state: "qualified_b" } });
+    await importPeople(prisma, [person("moved")]);
+    const p = await find("moved");
+    assert.deepEqual([p.channel, p.state], ["dream100", "qualified_a"]);
   });
 });

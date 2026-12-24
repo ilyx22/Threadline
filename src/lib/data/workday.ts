@@ -6,34 +6,35 @@ import { waitingPeople } from "@/lib/inbox/waiting";
 import { newLeadsWhere } from "@/lib/leads/applications";
 import { weekOneDue } from "@/lib/won/won";
 import { fillOpener, openerOfDay, peopleFor } from "@/lib/owner/ig-batch";
-import { OUTREACH_START, addDaysYmd, dailyFloor, kpiDef, ukToday, ymdToDate, type Values } from "@/lib/owner/kpis";
+import { LINKEDIN_START, OUTREACH_START, addDaysYmd, dailyFloor, kpiDef, ukToday, ymdToDate, type Values } from "@/lib/owner/kpis";
 import { METHODS, STEPS, currentStep, method, methodHref, type Method, type MethodKey, type StepKey } from "@/lib/owner/outreach";
 import { livePages, pagePath, type PageInfo } from "@/lib/dream100/pages";
-import { dream100Message, stepCopy } from "@/lib/owner/outreach-copy";
+import { callRank, callable, showPhone, stricterState, theirTime, type Callable } from "@/lib/owner/us-time";
+import { dream100Message, linkedInMessage, stepCopy } from "@/lib/owner/outreach-copy";
 import { currentBlock, ukTimeNow } from "@/lib/owner/routine";
 import { formatDateTime } from "@/lib/utils/dates";
 
 /** How many new people to show when no daily target applies yet. */
 const NO_TARGET_BATCH = 10;
 
-const SELECT = { id: true, company: true, contactName: true, state: true, tier: true, channel: true, website: true, igHandle: true, igDetail: true, igStage: true, sourceNote: true, firstTouchAt: true, outreachStep: true, outreachCount: true, nextActionDueAt: true, createdAt: true } as const;
+const SELECT = { id: true, company: true, contactName: true, state: true, tier: true, channel: true, website: true, igHandle: true, igDetail: true, igStage: true, sourceNote: true, firstTouchAt: true, outreachStep: true, outreachCount: true, nextActionDueAt: true, createdAt: true, phone: true, email: true, linkedinUrl: true, usState: true, engagedWith: true, noContactAt: true, liRequestedAt: true, liAcceptedAt: true, liWithdrawnAt: true } as const;
 
 type Candidate = Awaited<ReturnType<typeof candidates>>[number];
 
 /** Everyone who could be on an outreach list today. */
 const candidates = cache(async () =>
   prisma.prospect.findMany({
-    where: { state: { notIn: ["won", "lost", "not_fit"] }, OR: [{ igStage: { notIn: ["replied", "booked", "lost"] } }, { igStage: null, state: { in: ["qualified_a", "qualified_b", "contacted"] } }, { outreachStep: { not: null } }] },
+    where: { noContactAt: null, state: { notIn: ["won", "lost", "not_fit"] }, OR: [{ igStage: { notIn: ["replied", "booked", "lost"] } }, { igStage: null, state: { in: ["qualified_a", "qualified_b", "contacted"] } }, { outreachStep: { not: null } }] },
     select: SELECT,
     orderBy: [{ nextActionDueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
     take: 5000,
   }),
 );
 
-export type Person = { id: string; name: string; firm: string; step: StepKey; count: number; stepLabel: string; note: string | null; message: string | null; messageB: string | null; link: { href: string; label: string } | null; late: boolean; page: PersonPage | null };
+export type Person = { id: string; name: string; firm: string; step: StepKey; count: number; stepLabel: string; note: string | null; message: string | null; messageB: string | null; link: { href: string; label: string } | null; late: boolean; page: PersonPage | null; /** Being worked somewhere else: only the LinkedIn request is wanted. */ side: boolean; engagedWith: string | null; phone: string | null; phoneLabel: string | null; email: string | null; usState: string | null; theirTime: string | null; callable: Callable; stricter: boolean; /** A time they asked to be rung, in UK time. */ callAt: string | null; linkedIn: "none" | "sent" | "accepted" };
 
 /** A Dream 100 person's page, ready to show. */
-export type PersonPage = { path: string; url: string; ready: boolean; live: boolean; videoUrl: string | null; noticed: string | null; links: { label: string; url: string }[]; opened: string | null; opens: number; played: boolean };
+export type PersonPage = { path: string; url: string; ready: boolean; live: boolean; videoUrl: string | null; clipUrl: string | null; noticed: string | null; links: { label: string; url: string }[]; opened: string | null; opens: number; played: boolean };
 
 export type MethodDay = {
   method: Method;
@@ -47,7 +48,12 @@ export type MethodDay = {
   /** What is left to hit today: target still to go, or follow-ups due. */
   left: number;
   startsOn: string | null;
+  /** On the call list with no number to dial. */
+  noNumber: number;
 };
+
+/** Ordinary due dates sit at exactly midday UTC. Anything else is a time somebody asked for. */
+const isAskedTime = (d: Date | null) => d !== null && !d.toISOString().endsWith("T12:00:00.000Z");
 
 function toPerson(c: Candidate, step: StepKey, opener: "B" | "C", today: string, page?: PageInfo): Person {
   const name = c.contactName?.trim() || c.company;
@@ -55,6 +61,11 @@ function toPerson(c: Candidate, step: StepKey, opener: "B" | "C", today: string,
   const fill = (t: string | null) => (t === null ? null : fillOpener(t, { name: c.contactName ?? "", firm, detail: c.igDetail, people: peopleFor(c.sourceNote) }));
   const other = opener === "B" ? "C" : "B";
   const s = STEPS[step];
+  const now = new Date();
+  const li = (letter: "B" | "C") => linkedInMessage(step, letter, { detail: c.igDetail, engagedWith: c.engagedWith, count: c.outreachCount });
+  const words = (letter: "B" | "C") => (s.method === "linkedin" ? li(letter) : stepCopy(step, letter));
+  const profile = c.linkedinUrl ?? page?.links.find((l) => /linkedin\.com/i.test(l.url))?.url ?? null;
+  const callAt = step === "call" && isAskedTime(c.nextActionDueAt) ? c.nextActionDueAt : null;
   return {
     id: c.id,
     name,
@@ -63,11 +74,22 @@ function toPerson(c: Candidate, step: StepKey, opener: "B" | "C", today: string,
     count: c.outreachCount,
     stepLabel: page?.waiting ? "opened it, message now" : s.max && c.outreachCount > 0 ? `${s.label}, ${c.outreachCount} so far` : s.label,
     note: c.igDetail,
-    message: fill(s.method === "dream100" ? dream100Message(step, page) : stepCopy(step, opener)),
-    messageB: step === "ig_opener" ? fill(stepCopy(step, other)) : null,
-    link: s.method === "instagram" && c.igHandle ? { href: `https://www.instagram.com/${c.igHandle}/`, label: `@${c.igHandle}` } : c.website ? { href: c.website, label: "Their website" } : c.igHandle ? { href: `https://www.instagram.com/${c.igHandle}/`, label: `@${c.igHandle}` } : null,
+    message: fill(s.method === "dream100" ? dream100Message(step, page) : words(opener)),
+    messageB: step === "ig_opener" || (step === "li_message" && !c.engagedWith) ? fill(words(other)) : null,
+    link: s.method === "linkedin" && profile ? { href: profile, label: "LinkedIn profile" } : s.method === "instagram" && c.igHandle ? { href: `https://www.instagram.com/${c.igHandle}/`, label: `@${c.igHandle}` } : c.website ? { href: c.website, label: "Their website" } : c.igHandle ? { href: `https://www.instagram.com/${c.igHandle}/`, label: `@${c.igHandle}` } : null,
     late: !s.first && c.nextActionDueAt !== null && c.nextActionDueAt < ymdToDate(today),
-    page: page ? { path: pagePath(page.token), url: page.url, ready: page.ready, live: page.live, videoUrl: page.videoUrl, noticed: page.noticed, links: page.links, opened: page.firstOpenedAt ? formatDateTime(page.firstOpenedAt) : null, opens: page.opens, played: page.playedAt !== null } : null,
+    page: page ? { path: pagePath(page.token), url: page.url, ready: page.ready, live: page.live, videoUrl: page.videoUrl, clipUrl: page.clipUrl, noticed: page.noticed, links: page.links, opened: page.firstOpenedAt ? formatDateTime(page.firstOpenedAt) : null, opens: page.opens, played: page.playedAt !== null } : null,
+    side: false,
+    engagedWith: c.engagedWith,
+    phone: c.phone,
+    phoneLabel: c.phone ? showPhone(c.phone) : null,
+    email: c.email,
+    usState: c.usState,
+    theirTime: theirTime(now, c.usState),
+    callable: callable(now, c.usState),
+    stricter: stricterState(c.usState),
+    linkedIn: c.liAcceptedAt ? "accepted" : c.liRequestedAt && !c.liWithdrawnAt ? "sent" : "none",
+    callAt: callAt ? new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" }).format(callAt) : null,
   };
 }
 
@@ -77,25 +99,49 @@ function methodDay(m: Method, all: Candidate[], values: Values, today: string, e
   const done = values[today]?.[m.send] ?? 0;
   const endOfDay = ymdToDate(addDaysYmd(today, 1));
   const followUps: Person[] = [];
-  const fresh: { c: Candidate; step: StepKey }[] = [];
+  let noNumber = 0;
+  const fresh: { c: Candidate; step: StepKey; side?: boolean }[] = [];
   for (const c of all) {
     const step = currentStep(c);
+    // Dream 100 people are worth a LinkedIn request too, about a week before their package goes.
+    if (m.key === "linkedin" && step && STEPS[step].method === "dream100" && !c.liRequestedAt && !c.firstTouchAt && (c.linkedinUrl || pages.get(c.id)?.links.some((l) => /linkedin\.com\/in\//i.test(l.url)))) {
+      fresh.push({ c, step: "li_connect", side: true });
+      continue;
+    }
     if (!step || STEPS[step].method !== m.key) continue;
-    if (STEPS[step].first && (c.outreachCount === 0 || step === "call")) {
+    if (step === "call" && !c.phone) {
+      noNumber++;
+      continue;
+    }
+    if (STEPS[step].first && c.outreachCount === 0) {
       // Instagram openers are worked in order whatever their date; the rest wait for it.
       if (step === "ig_opener" || c.nextActionDueAt === null || c.nextActionDueAt < endOfDay || !c.firstTouchAt) fresh.push({ c, step });
       // Someone who has just opened their page is due now, whatever the date says.
     } else if (c.nextActionDueAt === null || c.nextActionDueAt < endOfDay || pages.get(c.id)?.waiting) followUps.push(toPerson(c, step, opener, today, pages.get(c.id)));
   }
   if (m.key === "dream100") followUps.sort((a, b) => Number(pages.get(b.id)?.waiting ?? false) - Number(pages.get(a.id)?.waiting ?? false));
-  const room = target === null ? NO_TARGET_BATCH : Math.max(0, target - done);
   const tierRank = (t: string) => (t === "a" ? 0 : t === "b" ? 1 : 2);
+  const start = m.key === "linkedin" ? LINKEDIN_START : OUTREACH_START;
+  // A limit is a limit: no new people at the weekend, or once today's share is sent.
+  const room = target === null ? (m.limit && today >= start ? 0 : NO_TARGET_BATCH) : Math.max(0, target - done - (m.key === "calls" ? followUps.length : 0)); // a retry is a dial too
+  if (m.key === "linkedin") {
+    const rank = (f: (typeof fresh)[number]) => (f.c.engagedWith ? 0 : f.side ? 1 : f.c.igStage ? 2 : 3);
+    fresh.sort((a, b) => rank(a) - rank(b) || tierRank(a.c.tier) - tierRank(b.c.tier));
+  }
+  if (m.key === "calls") {
+    const at = new Date();
+    const soon = new Date(at.getTime() + 10 * 60_000);
+    // A time they asked for comes first once it arrives, and waits until then. Otherwise, whoever it's a good time to ring.
+    const rank = new Map(all.map((c) => [c.id, isAskedTime(c.nextActionDueAt) ? (c.nextActionDueAt! <= soon ? -1 : 5) : callRank(at, c.usState)]));
+    fresh.sort((a, b) => rank.get(a.c.id)! - rank.get(b.c.id)!);
+    followUps.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+  }
   if (m.key === "dream100") fresh.sort((a, b) => tierRank(a.c.tier) - tierRank(b.c.tier));
-  const people = [...followUps, ...fresh.slice(0, room).map(({ c, step }) => toPerson(c, step, opener, today, pages.get(c.id)))];
+  const people = [...followUps, ...fresh.slice(0, room).map(({ c, step, side }) => ({ ...toPerson(c, step, opener, today, pages.get(c.id)), ...(side ? { side: true, stepLabel: "Dream 100, connect first" } : c.engagedWith && step === "li_connect" ? { stepLabel: "liked your post, connect" } : {}) }))];
   // Cold email sends itself: what is left is the replies.
-  const left = m.key === "email" ? emailWaiting : (target === null ? 0 : Math.max(0, target - done)) + followUps.length;
-  const startsOn = target === null && today < OUTREACH_START && m.key !== "email" ? "4 Jan" : null;
-  return { method: m, href: methodHref(m), done, target, people, later: Math.max(0, fresh.length - room), left, startsOn };
+  const left = m.key === "email" ? emailWaiting : m.key === "calls" && target !== null ? Math.min(Math.max(0, target - done), people.length) : (target === null ? 0 : Math.max(0, target - done)) + followUps.length;
+  const startsOn = target === null && today < start && m.key !== "email" ? (m.key === "linkedin" ? "28 Dec" : "4 Jan") : null;
+  return { method: m, href: methodHref(m), done, target, people, later: Math.max(0, fresh.length - room), left, startsOn, noNumber };
 }
 
 export const workday = cache(async (now?: Date) => {
@@ -110,6 +156,25 @@ export const workday = cache(async (now?: Date) => {
 export async function methodWorkday(key: MethodKey) {
   const day = await workday();
   return { ...day, current: day.methods.find((m) => m.method.key === key)! };
+}
+
+/** LinkedIn requests to people worked elsewhere that nobody has accepted yet, oldest first. */
+export async function openRequests(now = new Date()) {
+  const rows = (await candidates()).filter((c) => c.liRequestedAt && !c.liAcceptedAt && !c.liWithdrawnAt).filter((c) => {
+    const step = currentStep(c);
+    return !step || STEPS[step].method !== "linkedin";
+  });
+  return rows
+    .map((c) => ({ id: c.id, name: c.contactName || c.company, firm: c.company, days: Math.floor((now.getTime() - c.liRequestedAt!.getTime()) / 86_400_000) }))
+    .sort((a, b) => b.days - a.days);
+}
+
+/** When each person was last rung, in their time, so the next try can be at a different hour. */
+export async function callTries(ids: string[]): Promise<Record<string, string[]>> {
+  const rows = await prisma.outreachEvent.findMany({ where: { prospectId: { in: ids }, step: "call", undoneAt: null }, orderBy: { at: "asc" }, select: { prospectId: true, at: true, prospect: { select: { usState: true } } } });
+  const out: Record<string, string[]> = {};
+  for (const r of rows) (out[r.prospectId!] ??= []).push(theirTime(r.at, r.prospect?.usState) ?? formatDateTime(r.at));
+  return out;
 }
 
 /** The next thing to do: someone waiting, then the first method with something left. */

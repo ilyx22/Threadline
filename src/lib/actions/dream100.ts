@@ -7,7 +7,7 @@ import { requireInternalStrict } from "@/lib/auth/guard";
 import { prisma } from "@/lib/db/client";
 import { WorkflowError } from "@/lib/domain/workflow";
 import { PEOPLE } from "@/lib/dream100/content";
-import { importPeople, publish, setVideo } from "@/lib/dream100/pages";
+import { importPeople, publish, setClip, setVideo } from "@/lib/dream100/pages";
 import { guarded, okVoid, parseForm, type ActionResult } from "./shared";
 
 /** Dream 100 people and their pages. Nothing here contacts anyone. */
@@ -48,6 +48,17 @@ export async function setVideoAction(_prev: ActionResult | null, formData: FormD
     await auditInternal(admin.user.id, { action: "dream100.video", entityType: "Prospect", entityId: v.id, summary: v.url ? "Video added to their page" : "Video taken off their page" });
     refresh();
     return okVoid(v.url ? "Video saved." : "Video removed.");
+  });
+}
+
+export async function setClipAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  return guarded(async () => {
+    const admin = await requireInternalStrict("acquisition.manage");
+    const v = parseForm(videoSchema, formData);
+    await setClip(v.id, v.url || null);
+    await auditInternal(admin.user.id, { action: "dream100.clip", entityType: "Prospect", entityId: v.id, summary: v.url ? "Clip added to their page" : "Clip taken off their page" });
+    refresh();
+    return okVoid(v.url ? "Clip saved. It shows near the top of their page." : "Clip removed.");
   });
 }
 

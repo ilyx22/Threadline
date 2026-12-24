@@ -1875,6 +1875,22 @@ model Prospect {
   outreachEvents OutreachEvent[]
   page          ProspectPage?
 
+  /// US number as +1XXXXXXXXXX, checked before it was added.
+  phone         String?
+  email         String?
+  linkedinUrl   String?
+  /// Two letters. Decides when they can be called.
+  usState       String?
+  /// The post of ours they liked or commented on.
+  engagedWith   String?
+  /// They asked not to be contacted. Never on any list again.
+  noContactAt   DateTime?
+  liRequestedAt DateTime?
+  liAcceptedAt  DateTime?
+  liWithdrawnAt DateTime?
+
+  @@index([phone])
+  @@index([liRequestedAt])
   @@index([igStage, igImportedAt])
   @@index([state, nextActionDueAt])
   @@index([tier, state])
@@ -3766,6 +3782,12 @@ model OutreachEvent {
   touchId    String?
   byId       String?
   undoneAt   DateTime?
+  /// What was said, for calls.
+  note       String?
+  /// Which of the two problems in the call opener they picked.
+  angle      String?
+  /// How long the call lasted.
+  seconds    Int?
 
   prospect Prospect? @relation(fields: [prospectId], references: [id], onDelete: Cascade)
 
@@ -3789,6 +3811,8 @@ model ProspectPage {
   content       Json?
   /// A Loom or YouTube link.
   videoUrl      String?
+  /// A finished clip cut from their own footage: an unlisted YouTube or Loom link.
+  clipUrl       String?
   publishedAt   DateTime?
   opens         Int       @default(0)
   firstOpenedAt DateTime?
@@ -3798,6 +3822,12 @@ model ProspectPage {
   updatedAt     DateTime  @updatedAt
 
   prospect Prospect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+}
+
+/// One-off jobs to finish before a sales method starts (src/lib/owner/setup.ts).
+model SetupTick {
+  key    String   @id
+  doneAt DateTime @default(now())
 }
 
 /// Ticks against the owner's repeating daily routine (src/lib/owner/routine.ts).

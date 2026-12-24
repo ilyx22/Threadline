@@ -239,7 +239,7 @@ export async function generateHooks(input: {
   count: number;
   entityId?: string;
 }): Promise<{ hooks: string[]; meta: GenerationMeta }> {
-  const blocks: ContextBlock[] = ["FOUNDER_VOICE", "ICP_CONTEXT", "PERFORMANCE_CONTEXT", "PLAYBOOK"];
+  const blocks: ContextBlock[] = ["FOUNDER_VOICE", "ICP_CONTEXT", "PERFORMANCE_CONTEXT", "CONTENT_HISTORY", "PLAYBOOK"]; // CONTENT_HISTORY carries banned topics and compliance notes
   const context = await loadWorkspaceContext(input.orgId, { blocks, focus: `hooks ${input.title}` });
 
   const template = hooksPrompt({
@@ -268,6 +268,7 @@ export async function generateHooks(input: {
 const refineResponseSchema = z.object({
   hook: z.string().min(1).max(1000),
   body: z.string().min(1).max(20000),
+  claims: z.array(claimSchema).max(20).default([]),
   changeSummary: z.string().max(600).default(""),
 });
 
@@ -284,10 +285,12 @@ export async function refineScriptContent(input: {
   hook: string;
   body: string;
   changeSummary: string;
+  /** Facts the revision added. Nobody has checked them yet. */
+  newClaims: { id: string; text: string; status: "unverified"; note: string }[];
   estimatedSeconds: number;
   meta: GenerationMeta;
 }> {
-  const blocks: ContextBlock[] = ["FOUNDER_VOICE", "OFFER_CONTEXT", "ICP_CONTEXT", "PLAYBOOK"];
+  const blocks: ContextBlock[] = ["FOUNDER_VOICE", "OFFER_CONTEXT", "ICP_CONTEXT", "CONTENT_HISTORY", "PLAYBOOK"];
   const context = await loadWorkspaceContext(input.orgId, { blocks, focus: `${input.instruction} ${input.hook}` });
 
   const template = refinePrompt({
@@ -321,6 +324,7 @@ export async function refineScriptContent(input: {
     hook: data.hook,
     body: data.body,
     changeSummary: data.changeSummary,
+    newClaims: data.claims.map((c) => ({ id: randomUUID(), text: c.text, status: "unverified" as const, note: c.reason })),
     estimatedSeconds: estimateSpokenSeconds(data.body),
     meta,
   };

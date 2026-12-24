@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma, Prospect } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import { WorkflowError } from "@/lib/domain/workflow";
+import { cleanText } from "@/lib/text/clean";
 import { ONCE_PER_PERSON, STEPS, advance, currentStep, type MethodKey, type StepKey } from "./outreach";
 import type { IgStage } from "./ig-batch";
 import { addDaysYmd, dateToYmd, ukToday, ymdToDate, type KpiKey, type Values } from "./kpis";
@@ -18,16 +19,23 @@ import { addDaysYmd, dateToYmd, ukToday, ymdToDate, type KpiKey, type Values } f
 type Tx = Prisma.TransactionClient;
 
 /** The prospect fields a tick may change, and therefore what undo restores. */
-const SNAP = ["state", "igStage", "igStageAt", "outreachStep", "outreachCount", "nextAction", "nextActionDueAt", "firstTouchAt", "repliedAt", "positiveReplyAt", "replyClass", "closedAt", "closedReason"] as const;
+const SNAP = ["state", "igStage", "igStageAt", "outreachStep", "outreachCount", "nextAction", "nextActionDueAt", "firstTouchAt", "repliedAt", "positiveReplyAt", "replyClass", "closedAt", "closedReason", "phone", "noContactAt", "liRequestedAt", "liAcceptedAt", "liWithdrawnAt"] as const;
 type Snap = Pick<Prospect, (typeof SNAP)[number]>;
-const DATES = new Set<string>(["igStageAt", "nextActionDueAt", "firstTouchAt", "repliedAt", "positiveReplyAt", "closedAt"]);
+const DATES = new Set<string>(["igStageAt", "nextActionDueAt", "firstTouchAt", "repliedAt", "positiveReplyAt", "closedAt", "noContactAt", "liRequestedAt", "liAcceptedAt", "liWithdrawnAt"]);
 
 export function snapshot(p: Prospect): string {
   return JSON.stringify(Object.fromEntries(SNAP.map((k) => [k, p[k]])));
 }
-function readSnap(json: string): Snap {
+/** Only the fields that snapshot knew about: an older one says nothing about fields added since. */
+function readSnap(json: string): Partial<Snap> {
   const raw = JSON.parse(json) as Record<string, unknown>;
-  return Object.fromEntries(SNAP.map((k) => [k, DATES.has(k) && typeof raw[k] === "string" ? new Date(raw[k] as string) : (raw[k] ?? null)])) as Snap;
+  return Object.fromEntries(SNAP.filter((k) => k in raw).map((k) => [k, DATES.has(k) && typeof raw[k] === "string" ? new Date(raw[k] as string) : (raw[k] ?? null)])) as Partial<Snap>;
+}
+/** Is the record still exactly as this event left it? */
+function unchanged(p: Prospect, after: string): boolean {
+  const was = JSON.parse(after) as Record<string, unknown>;
+  const now = JSON.parse(snapshot(p)) as Record<string, unknown>;
+  return SNAP.every((k) => !(k in was) || (was[k] ?? null) === (now[k] ?? null));
 }
 
 /** Midday UK-ish on a day N days from now, so "due" means that day. */
@@ -52,20 +60,29 @@ export async function updateLocked(tx: Tx, p: Prospect, data: Prisma.ProspectUnc
 export type TickResult = { eventId: string; company: string; next: string; dueAt: Date };
 
 /** Tick one person off their current step. */
-export async function tickOff(input: { prospectId: string; step: StepKey; count: number; outcome: string; variant?: string | null; userId: string; now?: Date }): Promise<TickResult> {
+export async function tickOff(input: { prospectId: string; step: StepKey; count: number; outcome: string; variant?: string | null; userId: string; now?: Date; /** Calls only: when they asked to be rung, what was said, which problem they picked, how long it took. */ when?: Date | null; note?: string | null; angle?: string | null; seconds?: number | null }): Promise<TickResult> {
   const now = input.now ?? new Date();
+  const note = input.note ? cleanText(input.note, 2000) || null : null;
   return prisma.$transaction(async (tx) => {
     const p = await tx.prospect.findUnique({ where: { id: input.prospectId } });
     if (!p) throw new WorkflowError("That person no longer exists.");
     // The page says which step it showed; a stale page or second click stops here.
-    if (currentStep(p) !== input.step || p.outreachCount !== input.count) throw new WorkflowError("That was already ticked off. Refresh to see the latest.");
+    const at = currentStep(p);
+    if (at !== input.step || p.outreachCount !== input.count) throw new WorkflowError("That was already ticked off. Refresh to see the latest.");
     const def = STEPS[input.step];
     if (!def.outcomes.some((o) => o.key === input.outcome)) throw new WorkflowError("Choose one of the buttons shown.");
+    if (input.step === "loom") {
+      const page = await tx.prospectPage.findUnique({ where: { prospectId: p.id }, select: { publishedAt: true } });
+      if (page && !page.publishedAt) throw new WorkflowError("Their page isn't live yet, so the link wouldn't open. Put it live first.");
+    }
     const move = advance(input.step, input.outcome, p.outreachCount);
+    if (move.outcome.asksWhen && (!input.when || input.when <= now || input.when.getTime() > now.getTime() + 180 * 86_400_000)) throw new WorkflowError("Choose the day and time they asked for.");
     const kpis = await countable(tx, p.id, move.outcome.kpis);
     const first = !p.firstTouchAt;
-    const dueAt = dueIn(move.days, now);
-    const contactMade = !(input.step === "li_message" && input.outcome === "waiting");
+    // Exactly midday UTC means "some time that day" everywhere else, so an asked-for midday sits a second later.
+    const dueAt = move.outcome.asksWhen ? (input.when!.toISOString().endsWith("T12:00:00.000Z") ? new Date(input.when!.getTime() + 1000) : input.when!) : dueIn(move.days, now);
+    const contactMade = !((input.step === "li_message" && input.outcome === "waiting") || input.step === "li_withdraw" || input.outcome === "wrong_number");
+    const o = move.outcome;
 
     const data: Prisma.ProspectUncheckedUpdateManyInput = {
       outreachStep: move.outreachStep,
@@ -73,20 +90,47 @@ export async function tickOff(input: { prospectId: string; step: StepKey; count:
       nextAction: move.nextAction,
       nextActionDueAt: dueAt,
       ...(move.outcome.igStage ? { igStage: move.outcome.igStage, igStageAt: now } : {}),
+      ...(input.step === "li_connect" ? { liRequestedAt: now, liWithdrawnAt: null } : {}),
+      ...(o.kpis.includes("li_accepted") ? { liAcceptedAt: p.liAcceptedAt ?? now } : {}),
+      ...(input.outcome === "withdrawn" ? { liWithdrawnAt: now } : {}),
+      ...(o.badNumber ? { phone: null } : {}),
+      ...(o.noContact ? { noContactAt: now, closedAt: now, closedReason: "Asked not to be contacted" } : {}),
       ...(first && contactMade ? { firstTouchAt: now } : {}),
-      ...(move.outcome.state === "booked" ? { state: "booked", repliedAt: p.repliedAt ?? now, positiveReplyAt: p.positiveReplyAt ?? now } : contactMade && ["new", "qualified_a", "qualified_b"].includes(p.state) ? { state: "contacted" } : {}),
+      ...(o.state === "lost" ? { state: "lost" } : o.state === "booked" ? { state: "booked", repliedAt: p.repliedAt ?? now, positiveReplyAt: p.positiveReplyAt ?? now } : contactMade && ["new", "qualified_a", "qualified_b"].includes(p.state) ? { state: "contacted" } : {}),
     };
     await updateLocked(tx, p, data);
     const after = await tx.prospect.findUniqueOrThrow({ where: { id: p.id } });
     const touch = contactMade
       ? await tx.prospectTouch.create({
-          data: { prospectId: p.id, at: now, kind: move.outcome.state === "booked" ? "booking" : first ? "first" : "follow_up", channel: def.method, messageVersion: input.step === "ig_opener" && input.variant ? `IG-${input.variant}` : null, note: `${def.action}: ${move.outcome.label}`, byId: input.userId },
+          data: { prospectId: p.id, at: now, kind: move.outcome.state === "booked" ? "booking" : first ? "first" : "follow_up", channel: def.method, messageVersion: input.variant && (input.step === "ig_opener" || input.step === "li_message") ? `${input.step === "ig_opener" ? "IG" : "LI"}-${input.variant}` : null, note: `${def.action}: ${move.outcome.label}${note ? `. ${note}` : ""}`, byId: input.userId },
         })
       : null;
     const event = await tx.outreachEvent.create({
-      data: { prospectId: p.id, method: def.method, step: input.step, outcome: input.outcome, kpis: JSON.stringify(kpis), day: ymdToDate(ukToday(now)), at: now, before: snapshot(p), after: snapshot(after), touchId: touch?.id ?? null, byId: input.userId },
+      data: { prospectId: p.id, method: def.method, step: input.step, outcome: input.outcome, kpis: JSON.stringify(kpis), day: ymdToDate(ukToday(now)), at: now, before: snapshot(p), after: snapshot(after), touchId: touch?.id ?? null, byId: input.userId, note, angle: input.angle ?? null, seconds: input.seconds ?? null },
     });
     return { eventId: event.id, company: p.company, next: move.nextAction, dueAt };
+  });
+}
+
+export type LinkMove = "requested" | "accepted" | "withdrawn";
+
+/**
+ * LinkedIn requests to people who are being worked somewhere else (Dream 100
+ * mostly: connect a week before their package goes). It records the request and
+ * nothing more, so their real next step stays where it was.
+ */
+export async function logLinkedIn(input: { prospectId: string; move: LinkMove; userId: string; now?: Date }) {
+  const now = input.now ?? new Date();
+  return prisma.$transaction(async (tx) => {
+    const p = await tx.prospect.findUnique({ where: { id: input.prospectId } });
+    if (!p || p.noContactAt || ["won", "lost", "not_fit"].includes(p.state)) throw new WorkflowError("They're no longer on your list.");
+    const open = Boolean(p.liRequestedAt && !p.liAcceptedAt && !p.liWithdrawnAt);
+    if (input.move === "requested" ? Boolean(p.liRequestedAt && !p.liWithdrawnAt) || Boolean(p.liAcceptedAt) : !open) throw new WorkflowError("That was already ticked off. Refresh to see the latest.");
+    await updateLocked(tx, p, input.move === "requested" ? { liRequestedAt: now, liWithdrawnAt: null } : input.move === "accepted" ? { liAcceptedAt: now } : { liWithdrawnAt: now });
+    const after = await tx.prospect.findUniqueOrThrow({ where: { id: p.id } });
+    const kpis = await countable(tx, p.id, input.move === "requested" ? ["li_requests"] : input.move === "accepted" ? ["li_accepted"] : []);
+    const event = await tx.outreachEvent.create({ data: { prospectId: p.id, method: "linkedin", step: "li_side", outcome: input.move, kpis: JSON.stringify(kpis), day: ymdToDate(ukToday(now)), at: now, before: snapshot(p), after: snapshot(after), byId: input.userId } });
+    return { eventId: event.id, name: p.contactName || p.company };
   });
 }
 
@@ -149,7 +193,7 @@ export async function undoEvent(eventId: string, now = new Date()): Promise<{ co
     if (claimed.count !== 1) throw new WorkflowError("That was already undone.");
     if (e.prospect) {
       const newer = await tx.outreachEvent.findFirst({ where: { prospectId: e.prospectId, undoneAt: null, at: { gt: e.at } }, select: { id: true } });
-      if (newer || snapshot(e.prospect) !== e.after) throw new WorkflowError("Something else has happened with this person since, so it can't be undone here. Open their record to change it.");
+      if (newer || !unchanged(e.prospect, e.after)) throw new WorkflowError("Something else has happened with this person since, so it can't be undone here. Open their record to change it.");
       await tx.prospect.update({ where: { id: e.prospect.id }, data: readSnap(e.before) });
       if (e.touchId) await tx.prospectTouch.deleteMany({ where: { id: e.touchId } });
     }

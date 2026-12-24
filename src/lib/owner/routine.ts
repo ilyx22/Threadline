@@ -1,4 +1,4 @@
-import { OUTREACH_START, weekdayOf } from "./kpis";
+import { LINKEDIN_START, OUTREACH_START, weekdayOf } from "./kpis";
 
 /**
  * The owner's repeating daily routine (UK times). Generated from this config
@@ -20,6 +20,7 @@ const WEEKDAY: RoutineItem[] = [
   { key: "looms_posts", time: "07:45", label: "Dream 100: 3 Looms + public posts", from: OUTREACH_START },
   { key: "ig_dms_1", time: "08:30", label: "Instagram DMs, sitting 1", from: OUTREACH_START },
   { key: "reply_noon", time: "12:00", label: "Reply block + DMs sitting 2" },
+  { key: "linkedin", time: "13:00", label: "LinkedIn requests and messages", from: LINKEDIN_START },
   { key: "reply_pm", time: "16:00", label: "Reply block + DMs sitting 3" },
   { key: "dials", time: "17:30–19:30", label: "150 cold call dials", from: OUTREACH_START },
   { key: "sales_calls", time: "19:30–23:45", label: "Sales calls" },

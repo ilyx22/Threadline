@@ -7,7 +7,7 @@ import { requireInternalStrict } from "@/lib/auth/guard";
 import { prisma } from "@/lib/db/client";
 import { logReply, markAnswered, undoAnswered } from "@/lib/inbox/waiting";
 import { REPLY_ANSWERS, STEP_KEYS } from "@/lib/owner/outreach";
-import { tickOff, undoEvent } from "@/lib/owner/outreach-log";
+import { logLinkedIn, tickOff, undoEvent } from "@/lib/owner/outreach-log";
 import { syncProspect } from "@/lib/crm/lead-sync";
 import { formatDate } from "@/lib/utils/dates";
 import { guarded, ok, okVoid, parseForm, type ActionResult } from "./shared";
@@ -16,17 +16,27 @@ import { guarded, ok, okVoid, parseForm, type ActionResult } from "./shared";
 const refresh = () => revalidatePath("/admin", "layout");
 const id = z.string().min(1).max(64);
 
-const tickSchema = z.object({ id, step: z.enum(STEP_KEYS), count: z.coerce.number().int().min(0).max(100), outcome: z.string().min(1).max(20), variant: z.enum(["B", "C"]).optional() });
+const tickSchema = z.object({ id, step: z.enum(STEP_KEYS), count: z.coerce.number().int().min(0).max(100), outcome: z.string().min(1).max(20), variant: z.enum(["B", "C"]).optional(), when: z.iso.datetime().optional(), note: z.string().max(2000).optional(), angle: z.enum(["referrals", "time", "neither"]).optional(), seconds: z.coerce.number().int().min(0).max(14_400).optional() });
 
 export async function tickOffAction(_prev: ActionResult<{ eventId: string }> | null, formData: FormData): Promise<ActionResult<{ eventId: string }>> {
   return guarded(async () => {
     const admin = await requireInternalStrict("acquisition.manage");
     const input = parseForm(tickSchema, formData);
-    const r = await tickOff({ prospectId: input.id, step: input.step, count: input.count, outcome: input.outcome, variant: input.variant, userId: admin.user.id });
+    const r = await tickOff({ prospectId: input.id, step: input.step, count: input.count, outcome: input.outcome, variant: input.variant, userId: admin.user.id, when: input.when ? new Date(input.when) : null, note: input.note, angle: input.angle, seconds: input.seconds });
     await auditInternal(admin.user.id, { action: "outreach.tick", entityType: "Prospect", entityId: input.id, summary: `${r.company}: ${input.step} ${input.outcome}` });
     if (input.outcome === "booked") await syncProspect(input.id);
     refresh();
     return ok({ eventId: r.eventId }, `Counted. Next: ${r.next.charAt(0).toLowerCase()}${r.next.slice(1)}, ${formatDate(r.dueAt)}.`);
+  });
+}
+
+export async function linkedInAction(prospectId: string, move: "requested" | "accepted" | "withdrawn"): Promise<ActionResult<{ eventId: string }>> {
+  return guarded(async () => {
+    const admin = await requireInternalStrict("acquisition.manage");
+    const r = await logLinkedIn({ prospectId: id.parse(prospectId), move: z.enum(["requested", "accepted", "withdrawn"]).parse(move), userId: admin.user.id });
+    await auditInternal(admin.user.id, { action: "outreach.linkedin", entityType: "Prospect", entityId: prospectId, summary: `${r.name}: LinkedIn ${move}` });
+    refresh();
+    return ok({ eventId: r.eventId }, `${r.name}: ${{ requested: "request sent", accepted: "accepted", withdrawn: "request withdrawn" }[move]}.`);
   });
 }
 
@@ -73,7 +83,8 @@ export async function findContactedAction(query: string): Promise<{ id: string; 
   const rows = await prisma.prospect.findMany({
     where: {
       state: { notIn: ["won", "lost", "not_fit"] },
-      OR: [{ firstTouchAt: { not: null } }, { igStage: { notIn: ["to_dm", "lost"] } }],
+      noContactAt: null,
+      OR: [{ liAcceptedAt: { not: null } }, { firstTouchAt: { not: null } }, { igStage: { notIn: ["to_dm", "lost"] } }],
       ...(q ? { AND: [{ OR: [{ company: { contains: q, mode: "insensitive" as const } }, { contactName: { contains: q, mode: "insensitive" as const } }, { igHandle: { contains: q.replace(/^@/, "").toLowerCase() } }] }] } : {}),
     },
     orderBy: { updatedAt: "desc" },

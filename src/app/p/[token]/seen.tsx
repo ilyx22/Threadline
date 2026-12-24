@@ -40,7 +40,7 @@ export function Seen({ token }: { token: string }) {
 }
 
 /** The video loads only when they press play, so the page stays fast. */
-export function Player({ src, token, name }: { src: string | null; token: string | null; name: string }) {
+export function Player({ src, token, name, label }: { src: string | null; token: string | null; name: string; label?: string }) {
   const [playing, setPlaying] = React.useState(false);
   if (!src) return <div className={css.video}><p>Your video goes here</p></div>;
   if (playing) return <iframe className={css.video} src={src} title={name ? `A video for ${name}` : "Video"} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />;
@@ -54,7 +54,7 @@ export function Player({ src, token, name }: { src: string | null; token: string
       }}
     >
       <span aria-hidden className={css.play} />
-      <span>{name ? `${name}, I made this for you` : "Play the video"}</span>
+      <span>{name ? `${name}, I made this for you` : (label ?? "Play the video")}</span>
     </button>
   );
 }

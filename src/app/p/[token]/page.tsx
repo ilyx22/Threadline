@@ -83,7 +83,7 @@ export default async function PersonPage({ params }: { params: Promise<{ token: 
   const page = await load((await params).token);
   if (!page) notFound();
   const c = page.content;
-  const toc = TOC.filter(([id]) => id !== "others" || c.others.length);
+  const toc = [...(page.clip ? [["clip", "A finished clip from your own video"] as const] : []), ...TOC.filter(([id]) => id !== "others" || c.others.length)];
   return (
     <div className={css.page}>
       {page.internal ? <p className={css.bar}>{page.live ? "This page is live. Your own visits aren't counted." : "Draft. Only you can see this."}</p> : <Seen token={page.token} />}
@@ -94,6 +94,14 @@ export default async function PersonPage({ params }: { params: Promise<{ token: 
 
         <h2>Why I reached out</h2>
         {c.why.map((p, i) => <p key={i}><T>{p}</T></p>)}
+
+        {page.clip ? (
+          <>
+            <h2 id="clip">I&rsquo;ve already made one for you</h2>
+            <p>This is cut from one of your own videos. Nobody else has seen it. If you like it, tell me, and we&rsquo;ll get it ready for you to post.</p>
+            <div className={css.clip}><Player src={page.clip} token={null} name="" label="Play the clip" /></div>
+          </>
+        ) : null}
 
         <h2>How I&rsquo;d like to help</h2>
         <p>You run a company. Finding ideas, writing scripts, editing and posting is a second job. That&rsquo;s the part we do.</p>

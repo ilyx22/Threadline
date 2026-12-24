@@ -7,18 +7,20 @@ import { ExternalLink, Undo2 } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { CopyButton } from "@/components/ui/copy-button";
 import { toast } from "@/components/ui/toast";
-import { tickOffAction, undoTickAction } from "@/lib/actions/outreach";
+import { Button } from "@/components/ui/button";
+import { linkedInAction, tickOffAction, undoTickAction } from "@/lib/actions/outreach";
 import type { Person } from "@/lib/data/workday";
 import type { IgStage } from "@/lib/owner/ig-batch";
 import { STEPS, type MethodKey } from "@/lib/owner/outreach";
 import type { Guide } from "@/lib/owner/outreach-copy";
 import { cn } from "@/lib/utils/cn";
 import { DreamPage } from "./dream-page";
+import { DetailField } from "./parts";
 import { IgRowActions } from "../../prospects/instagram/ig-row-actions";
 
 /** Puts the picked person's name and firm into a line from the guide. */
-function fill(say: string, person: Person | null): string {
-  return say.replaceAll("{firm}", person?.firm ?? "their firm").replaceAll("{name}", person?.name.trim().split(/\s+/)[0] ?? "[name]");
+function fill(say: string, person: Person | null, slots: string): string {
+  return say.replaceAll("{slots}", slots).replaceAll("{firm}", person?.firm ?? "their firm").replaceAll("{name}", person?.name.trim().split(/\s+/)[0] ?? "[name]");
 }
 
 type Done = { id: string; name: string; outcome: string; time: string };
@@ -40,7 +42,7 @@ function useUndo() {
   );
 }
 
-export function Workspace({ people, later, done, method, opener, canManage, guide, finished, who }: { people: Person[]; later: number; done: Done[]; method: { key: MethodKey; label: string }; opener: "B" | "C"; canManage: boolean; guide: Guide | null; finished: boolean; who?: string }) {
+export function Workspace({ people, later, done, method, opener, canManage, guide, finished, who, slots }: { people: Person[]; later: number; done: Done[]; method: { key: MethodKey; label: string }; opener: "B" | "C"; canManage: boolean; guide: Guide | null; finished: boolean; who?: string; /** Two call times to offer. */ slots: string }) {
   const undo = useUndo();
   const [picked, setPicked] = React.useState<string | null>(who ?? null);
   const [useOther, setUseOther] = React.useState(false);
@@ -49,7 +51,7 @@ export function Workspace({ people, later, done, method, opener, canManage, guid
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
       <section aria-label="People" className="rounded-lg border border-line bg-elevated p-4">
-        <h2 className="px-2 pb-1.5 text-[16px] font-semibold text-ink">{method.key === "calls" ? "Call these next" : "Contact these people"}</h2>
+        <h2 className="px-2 pb-1.5 text-[16px] font-semibold text-ink">Contact these people</h2>
         {people.length === 0 ? (
           <p className="px-2 py-3 text-[14px] text-muted">
             {finished || done.length ? "Nobody left for today." : "Nobody is on this list yet. People appear here once they are on this channel in All prospects and checked for fit."}
@@ -106,17 +108,17 @@ export function Workspace({ people, later, done, method, opener, canManage, guid
       </section>
 
       <section aria-label="Selected person" className="space-y-5 rounded-lg border border-line bg-elevated p-5 sm:p-6">
-        {person ? <Panel person={person} opener={opener} useOther={useOther} setUseOther={setUseOther} canManage={canManage} instagram={method.key === "instagram"} dream={method.key === "dream100"} /> : <p className="text-[14.5px] text-muted">Tick people off and they move here for their next step.</p>}
+        {person ? <Panel person={person} opener={opener} useOther={useOther} setUseOther={setUseOther} canManage={canManage} instagram={method.key === "instagram"} dream={method.key === "dream100"} linkedin={method.key === "linkedin"} /> : <p className="text-[14.5px] text-muted">Tick people off and they move here for their next step.</p>}
         <div className="border-t border-line-soft pt-4">
-          <h3 className="text-[15px] font-semibold text-ink">{guide?.title ?? (method.key === "calls" ? "If they say no" : "If they reply")}</h3>
+          <h3 className="text-[15px] font-semibold text-ink">{guide?.title ?? "If they reply"}</h3>
           {guide ? (
             <>
               <dl className="mt-1 divide-y divide-line-soft">
                 {guide.rows.map((r) => (
                   <div key={r.when} className="flex flex-wrap items-start gap-x-4 gap-y-0.5 py-2.5 text-[14px]">
                     <dt className="w-32 shrink-0 font-medium text-ink">{r.when}</dt>
-                    <dd className="min-w-[200px] flex-1 text-muted">{fill(r.say, person)}</dd>
-                    <CopyButton value={fill(r.say, person)} label="Copy" />
+                    <dd className="min-w-[200px] flex-1 text-muted">{fill(r.say, person, slots)}</dd>
+                    <CopyButton value={fill(r.say, person, slots)} label="Copy" />
                   </div>
                 ))}
               </dl>
@@ -127,7 +129,7 @@ export function Workspace({ people, later, done, method, opener, canManage, guid
               ) : null}
             </>
           ) : (
-            <p className="mt-1 text-[14px] text-muted">{method.key === "calls" ? "Answers to objections are not written yet." : "Not written yet. Log the reply and answer it from your inbox."}</p>
+            <p className="mt-1 text-[14px] text-muted">Not written yet. Log the reply and answer it from your inbox.</p>
           )}
         </div>
       </section>
@@ -135,7 +137,7 @@ export function Workspace({ people, later, done, method, opener, canManage, guid
   );
 }
 
-function Panel({ person, opener, useOther, setUseOther, canManage, instagram, dream }: { person: Person; opener: "B" | "C"; useOther: boolean; setUseOther: (v: boolean) => void; canManage: boolean; instagram: boolean; dream: boolean }) {
+function Panel({ person, opener, useOther, setUseOther, canManage, instagram, dream, linkedin }: { person: Person; opener: "B" | "C"; useOther: boolean; setUseOther: (v: boolean) => void; canManage: boolean; instagram: boolean; dream: boolean; linkedin: boolean }) {
   const router = useRouter();
   const undo = useUndo();
   const step = STEPS[person.step];
@@ -161,7 +163,11 @@ function Panel({ person, opener, useOther, setUseOther, canManage, instagram, dr
       </div>
 
       {dream ? <DreamPage person={person} canManage={canManage} /> : null}
+      {linkedin && canManage && person.step === "li_message" && !person.engagedWith ? <DetailField key={person.id} id={person.id} value={person.note ?? ""} label="What did you notice about them?" hint={variant === "B" ? "just opened a second office" : "pricing a fixed-fee project"} /> : null}
 
+      {LINKEDIN_TIP[person.step] ? (
+        <p className="rounded-[14px] bg-surface p-4 text-[15px] leading-relaxed text-ink sm:p-5">{LINKEDIN_TIP[person.step]}</p>
+      ) : (
       <div className="rounded-[14px] bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[13px] font-semibold text-faint">{!message ? "What to say" : message.includes("[") ? "Fill in the [brackets], then paste" : "Message, ready to paste"}</p>
@@ -173,12 +179,14 @@ function Panel({ person, opener, useOther, setUseOther, canManage, instagram, dr
         </div>
         {message ? <p className="mt-1.5 max-w-[62ch] whitespace-pre-line text-[16px] leading-relaxed text-ink">{message}</p> : <p className="mt-1.5 text-[14.5px] text-muted">{person.step === "loom_followup" ? "They've opened it before. Pick the line that fits from the list below." : "This script is not written yet."}</p>}
       </div>
+      )}
+      {person.step === "li_message" ? <p className="text-[13.5px] text-muted">Before you send it, like one of their posts and follow their company. It takes 30 seconds.</p> : null}
 
       {canManage ? (
         <>
           <div className="flex flex-wrap items-center gap-2.5">
             {message ? <CopyButton value={message} label="Copy message" className="h-11 rounded-full border border-line-strong px-4 text-[14px] font-medium text-ink" /> : null}
-            {step.outcomes.map((o, i) => (
+            {person.side ? <SideRequest person={person} onUndo={undo} /> : step.outcomes.map((o, i) => (
               <ActionForm key={`${person.id}-${person.step}-${o.key}`} action={tickOffAction} successMessage="" onSuccess={(d) => {
                   toast({ title: `${person.name}: ${o.label.toLowerCase()}`, variant: "info", duration: 8000, action: { label: "Undo", onClick: () => void undo(d.eventId) } });
                   router.refresh();
@@ -187,13 +195,13 @@ function Panel({ person, opener, useOther, setUseOther, canManage, instagram, dr
                 <input type="hidden" name="step" value={person.step} />
                 <input type="hidden" name="count" value={person.count} />
                 <input type="hidden" name="outcome" value={o.key} />
-                {person.step === "ig_opener" ? <input type="hidden" name="variant" value={variant} /> : null}
+                {person.step === "ig_opener" || (person.step === "li_message" && !person.engagedWith) ? <input type="hidden" name="variant" value={variant} /> : null}
                 <SubmitButton size="lg" variant={i === step.outcomes.length - 1 ? "accent" : "outline"}>
                   {o.label}
                 </SubmitButton>
               </ActionForm>
             ))}
-            {person.step === "call" ? null : (
+            {person.step === "li_connect" || person.step === "li_withdraw" ? null : (
               <Link href={`/admin/inbox?log=1&who=${person.id}`} className="px-2 py-2 text-[14px] text-accent underline underline-offset-4">
                 They replied
               </Link>
@@ -211,6 +219,38 @@ function Panel({ person, opener, useOther, setUseOther, canManage, instagram, dr
         </>
       ) : null}
     </>
+  );
+}
+
+const LINKEDIN_TIP: Partial<Record<Person["step"], string>> = {
+  li_connect: "Send a blank request, no note. 1pm to 3pm UK is best: that's 8am to 10am Eastern.",
+  li_withdraw: "They haven't accepted in 14 days. On LinkedIn, open My Network, then Manage invitations, then Sent, and take the request back.",
+};
+
+/** A request to someone being worked on another list: it's recorded, and their real next step stays put. */
+function SideRequest({ person, onUndo }: { person: Person; onUndo: (eventId: string) => Promise<void> }) {
+  const router = useRouter();
+  const [busy, setBusy] = React.useState(false);
+  return (
+    <Button
+      size="lg"
+      variant="accent"
+      loading={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          const r = await linkedInAction(person.id, "requested");
+          if (!r.ok) toast.error(r.error);
+          else toast({ title: r.message ?? "Saved", variant: "info", duration: 8000, action: { label: "Undo", onClick: () => void onUndo(r.data.eventId) } });
+          router.refresh();
+        } catch {
+          toast.error("That did not reach the server. Nothing was saved, so try again.");
+        }
+        setBusy(false);
+      }}
+    >
+      Request sent
+    </Button>
   );
 }
 

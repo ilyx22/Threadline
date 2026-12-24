@@ -40,12 +40,15 @@ export type KpiKey =
   | "ig_scripts"
   | "ig_links"
   | "ig_booked"
+  | "li_requests"
+  | "li_accepted"
   | "li_dms"
   | "li_replies"
   | "looms"
   | "loom_replies"
   | "dials"
   | "pickups"
+  | "call_convos"
   | "call_bookings"
   | "calls_booked"
   | "calls_held"
@@ -102,6 +105,22 @@ export function igDmFloor(ymd: string): number | null {
   return 15;
 }
 
+/** Requests start a week before messages, so people have accepted by then. */
+export const LINKEDIN_START = "2026-12-28";
+
+/**
+ * LinkedIn connection requests a day. A new account is at risk from sudden
+ * jumps, so this climbs slowly (LinkedIn lessons 4, 8 and 9: two weeks of
+ * warm-up, 25 a day at most). It is a limit as much as a target.
+ */
+export function liRequestFloor(ymd: string): number | null {
+  if (ymd < LINKEDIN_START) return null;
+  if (ymd < "2027-01-11") return 5;
+  if (ymd < "2027-01-18") return 10;
+  if (ymd < "2027-01-25") return 15;
+  return 20;
+}
+
 export const KPIS: KpiDef[] = [
   // Logged by you
   { key: "ig_dms", source: MANUAL, kind: "count", label: "Instagram openers sent", group: "Instagram", floor: igDmFloor, days: "weekdays", note: "10 a day in week 1, then 15 a day" },
@@ -116,6 +135,7 @@ export const KPIS: KpiDef[] = [
 
   { key: "dials", source: MANUAL, kind: "count", label: "Cold call dials", group: "Cold calls", floor: from(OUTREACH_START, 150), days: "weekdays" },
   { key: "pickups", source: MANUAL, kind: "rate", label: "Pick-ups", group: "Cold calls", of: "dials", floorRate: 0.2, floorLabel: "20% of dials", from: OUTREACH_START },
+  { key: "call_convos", source: MANUAL, kind: "rate", label: "Real conversations", group: "Cold calls", of: "pickups", floorRate: 0.4, targetRate: 0.65, floorLabel: "40% of pick-ups", targetLabel: "65%", from: OUTREACH_START },
   { key: "call_bookings", source: MANUAL, kind: "rate", label: "Bookings from calls", group: "Cold calls", of: "dials", floorRate: 1 / 200, floorLabel: "1 per 200 dials", from: OUTREACH_START },
 
   { key: "posts", source: MANUAL, kind: "count", label: "Posts published", group: "Content", floor: () => 2, target: () => 3, days: "all" },
@@ -124,6 +144,8 @@ export const KPIS: KpiDef[] = [
   { key: "emails", source: EMAIL_TOOL, kind: "count", label: "Cold emails sent", group: "Cold email", floor: from(EMAIL_SENDING_START, 150), days: "weekdays", note: "Floors start when sending starts · 150 → 1,500 a day" },
   { key: "email_replies", source: EMAIL_TOOL, kind: "rate", label: "Email replies", group: "Cold email", of: "emails", floorRate: 0.003, targetRate: 0.005, floorLabel: "0.3% of emails", targetLabel: "0.5–0.7%", from: EMAIL_SENDING_START },
 
+  { key: "li_requests", source: MANUAL, kind: "count", label: "LinkedIn requests sent", group: "LinkedIn", floor: liRequestFloor, days: "weekdays", note: "5 a day at first, up to 20 by 25 Jan. Don't go over" },
+  { key: "li_accepted", source: MANUAL, kind: "rate", label: "LinkedIn requests accepted", group: "LinkedIn", of: "li_requests", floorRate: 0.2, targetRate: 0.35, floorLabel: "20% of requests", targetLabel: "35%", from: LINKEDIN_START },
   { key: "li_dms", source: HEYREACH, kind: "count", label: "LinkedIn DMs sent", group: "LinkedIn", floor: from(OUTREACH_START, 30), target: from(OUTREACH_START, 50), days: "weekdays" },
   { key: "li_replies", source: HEYREACH, kind: "rate", label: "LinkedIn replies", group: "LinkedIn", of: "li_dms", floorRate: 0.05, floorLabel: "5% of DMs sent", from: OUTREACH_START },
 

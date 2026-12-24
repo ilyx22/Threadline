@@ -68,11 +68,39 @@ export const FILE_SOPS: FileSop[] = [
     updated: "24 Dec 2026",
     tags: ["Dream 100", "Outreach"],
   },
+  {
+    key: "linkedin",
+    title: "LinkedIn: requests, messages and replies",
+    summary: "Your profile, how many requests are safe, who to pick, what to say and how to answer.",
+    file: "linkedin.md",
+    updated: "24 Dec 2026",
+    tags: ["LinkedIn", "Outreach"],
+  },
+  {
+    key: "cold-calls",
+    title: "Cold calls: script, dialling and numbers",
+    summary: "What to check first, when to call each state, the script, and what each number tells you.",
+    file: "cold-calls.md",
+    updated: "24 Dec 2026",
+    tags: ["Cold calls", "Outreach"],
+  },
+  {
+    key: "cold-email",
+    title: "Cold email: sending, answering and numbers",
+    summary: "What to finish first, the four emails, and how to answer people fast.",
+    file: "cold-email.md",
+    updated: "24 Dec 2026",
+    tags: ["Email", "Outreach"],
+  },
 ];
 
 /** The guides that belong to one sales method, shown on that method's page. */
 export const METHOD_SOPS: Record<string, string[]> = {
   dream100: ["dream-100-process", "dream-100-finding-people", "dream-100-podcasts", "dream-100-page-and-messages", "dream-100-filming"],
+  instagram: ["instagram-dms-email-replies"],
+  linkedin: ["linkedin"],
+  calls: ["cold-calls"],
+  email: ["cold-email", "instagram-dms-email-replies"],
 };
 
 export function fileSop(key: string): FileSop | undefined {
