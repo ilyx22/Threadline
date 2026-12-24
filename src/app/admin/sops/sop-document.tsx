@@ -8,8 +8,8 @@ import { anchorOf, quoteText, templatesIn, type ListItem, type SopBlock } from "
  */
 
 function Inline({ text }: { text: string }) {
-  // **bold** and `code`; everything else is plain text.
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean);
+  // **bold**, `code` and [https links](https://...); everything else is plain text.
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https:\/\/[^\s)]+\))/g).filter(Boolean);
   return (
     <>
       {parts.map((part, i) => {
@@ -24,6 +24,13 @@ function Inline({ text }: { text: string }) {
             <code key={i} className="rounded bg-raised px-1 py-0.5 text-[0.92em] text-accent">
               {part.slice(1, -1)}
             </code>
+          );
+        const link = /^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/.exec(part);
+        if (link)
+          return (
+            <a key={i} href={link[2]} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-4">
+              {link[1]}
+            </a>
           );
         return <React.Fragment key={i}>{part}</React.Fragment>;
       })}

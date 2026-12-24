@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { STEPS, STEP_KEYS, advance, currentStep, replyKpis, type OutreachPerson } from "./outreach";
-import { IG_NUDGES, IG_REPLIES, IG_SCRIPT_SENT, stepCopy } from "./outreach-copy";
+import { GUIDES, IG_NUDGES, IG_REPLIES, IG_SCRIPT_SENT, stepCopy } from "./outreach-copy";
 import { PLAN_CHANNELS } from "./plan";
 
 const person = (p: Partial<OutreachPerson>): OutreachPerson => ({ state: "new", channel: "instagram", igStage: null, firstTouchAt: null, outreachStep: null, ...p });
@@ -59,9 +59,15 @@ describe("outreach steps", () => {
   it("uses only words that are in the guide", () => {
     const sop = readFileSync("content/sops/instagram-dms-email-replies.md", "utf8");
     for (const line of [...Object.values(IG_NUDGES), ...Object.values(IG_REPLIES), IG_SCRIPT_SENT]) assert.ok(sop.includes(line), line);
-    assert.equal(stepCopy("loom", "B"), null);
+    assert.ok(stepCopy("loom", "B")!.includes("[Link]"));
+    assert.equal(stepCopy("loom_followup", "B"), null);
     assert.equal(stepCopy("call", "B"), null);
     assert.equal(stepCopy("li_message", "B"), null);
+  });
+
+  it("has a guide file for every Dream 100 link", () => {
+    for (const f of ["process", "finding-people", "page-and-messages", "filming"]) assert.ok(readFileSync(`content/sops/dream-100-${f}.md`, "utf8").startsWith("# Dream 100"));
+    assert.ok(GUIDES.dream100!.rows.every((r) => !/\$\d/.test(r.say)));
   });
 
   it("plans Instagram at the 15 a day cap", () => {

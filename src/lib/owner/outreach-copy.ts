@@ -12,16 +12,28 @@ export const IG_NUDGES = {
   ig_nudge_2: "Last one from me, {name}. If video's on your list this year, say the word and I'll write it.",
 } as const;
 
-export const IG_SCRIPT_SENT = "Here it is. If you want, I can show you how we'd run this every week so you only spend about an hour filming. It's a call where I map out your first month. Want the link?";
+export const IG_SCRIPT_SENT = "Here it is. If you want, I can show you how we'd run this for you. You film twice a month and we direct you live. It's a call where I map out your first month. Want the link?";
 
 export const IG_REPLIES = {
   yes: "Great. So I make it relevant, what does {firm} mainly sell, and who's the ideal client?",
   after_q1: "Got it. Roughly how many new clients a month now, and where do most come from: referrals, ads, something else?",
   after_q2: "Last one. Have you tried video before, or is it mainly time that stops you?",
   price: "Depends on what you need, which is why I don't quote in DMs. The call is where I map it out and give you the number. Want the link?",
-  not_now: "Totally fair. That's actually the problem we fix: about an hour a month of your time. Want me to check back in February?",
+  not_now: "Totally fair. That's actually the problem we fix: you film twice a month and we do the rest. Want me to check back in February?",
   no: "No problem, thanks for letting me know. All the best with {firm}.",
 } as const;
+
+/**
+ * Dream 100 words come from content/sops/dream-100-page-and-messages.md.
+ * [Square brackets] are filled in by hand for each person.
+ */
+export const DREAM100_FIRST = `Was looking through {firm}'s content and noticed a couple of things.
+
+[The gap, in one line: "You explain ... better than most, but it's all stuck in long episodes."]
+
+So I did the work for you, {name}. It's a full short video plan made just for {firm}: strategy, 12 weeks of videos, a finished script, and more.
+
+[Link]`;
 
 export function fillCopy(template: string, p: { name: string; firm: string }): string {
   return template.replace(/\{name\}/g, firstName(p.name)).replace(/\{firm\}/g, p.firm.trim() || "your firm");
@@ -37,6 +49,8 @@ export function stepCopy(step: StepKey, opener: "B" | "C"): string | null {
       return IG_NUDGES[step];
     case "ig_script":
       return IG_SCRIPT_SENT;
+    case "loom":
+      return DREAM100_FIRST;
     default:
       return null;
   }
@@ -69,7 +83,22 @@ export const GUIDES: Record<MethodKey, Guide | null> = {
     href: "/admin/sops/instagram-dms-email-replies",
     hrefLabel: "Open the full guide",
   },
-  dream100: null,
+  dream100: {
+    title: "What to say next",
+    rows: [
+      { when: "Not opened yet", say: "No rush on this, {name}. If you only look at one bit, make it the first line of the script: [first line]" },
+      { when: "Just opened it", say: "Saw you checked out your package, {name}. (Added a quick video for you below too.) What did you think? We'd be happy to make your next video free. If it's not for you, no worries, just let us know." },
+      { when: "Opened, gone quiet", say: "{name} opened the package we made, but won't tell us if they want a free video?! All jokes aside, are you completely against giving it a shot?" },
+      { when: "Still quiet", say: "Your package: opened. Your reaction: unknown. Free video: still available. What's the verdict, {name}?" },
+      { when: "Interested", say: "Awesome. Just let me know your best date, time and time zone and I'll book it in. Or here's my calendar: [link]" },
+      { when: "Doesn't like it", say: "No worries. Can we hop on a quick 5-minute call to see what you want changed? It's 95% done." },
+      { when: "Someone else replies", say: "I made this for [founder]. Could you pass it on, or is there a better way to reach them?" },
+      { when: "How much?", say: "Depends on what you need, which is why I don't quote in messages. The call is where I map it out and give you the number. Want the link?" },
+      { when: "Not interested", say: "No problem, thanks for letting me know. All the best with {firm}." },
+    ],
+    href: "/admin/sops/dream-100-page-and-messages",
+    hrefLabel: "Open the full guide",
+  },
   linkedin: null,
   calls: null,
 };

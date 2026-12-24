@@ -12,6 +12,7 @@ import { kpiDef, weekResult } from "@/lib/owner/kpis";
 import { STEPS, methodBySlug } from "@/lib/owner/outreach";
 import { GUIDES } from "@/lib/owner/outreach-copy";
 import { doneToday } from "@/lib/owner/outreach-log";
+import { METHOD_SOPS, fileSop } from "@/lib/sops/files";
 import { formatTime } from "@/lib/utils/dates";
 import { KpiInput } from "../../_components/kpi-input";
 import { ImportIgBatchButton } from "../../prospects/ig-import";
@@ -34,6 +35,7 @@ export default async function MethodPage({ params }: { params: Promise<{ method:
   const next = nextUp(day, m.key);
   const canManage = admin.can("acquisition.manage");
   const guide = GUIDES[m.key];
+  const sops = (METHOD_SOPS[m.key] ?? []).flatMap((k) => fileSop(k) ?? []);
   const finished = current.target !== null && current.left === 0;
   const emailWaiting = day.waiting.filter((w) => w.channel === "email");
 
@@ -96,6 +98,22 @@ export default async function MethodPage({ params }: { params: Promise<{ method:
       )}
 
       {m.key === "email" && guide ? <GuideCard guide={guide} /> : null}
+
+      {sops.length ? (
+        <section className="rounded-lg border border-line bg-elevated p-5">
+          <h2 className="text-[16px] font-semibold text-ink">Guides</h2>
+          <ul className="mt-2 divide-y divide-line-soft">
+            {sops.map((s) => (
+              <li key={s.key}>
+                <Link href={`/admin/sops/${s.key}`} className="group flex min-h-[56px] flex-col justify-center py-2.5 focus-visible:outline-2 focus-visible:outline-accent">
+                  <span className="text-[14.5px] font-medium text-accent underline-offset-4 group-hover:underline">{s.title.replace(/^[^:]+: /, "").replace(/^./, (c) => c.toUpperCase())}</span>
+                  <span className="text-[13.5px] text-muted">{s.summary}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="flex flex-wrap items-end justify-between gap-5 rounded-lg border border-line bg-elevated p-5">
         <div className="space-y-2">

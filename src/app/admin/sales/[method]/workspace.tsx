@@ -15,6 +15,11 @@ import type { Guide } from "@/lib/owner/outreach-copy";
 import { cn } from "@/lib/utils/cn";
 import { IgRowActions } from "../../prospects/instagram/ig-row-actions";
 
+/** Puts the picked person's name and firm into a line from the guide. */
+function fill(say: string, person: Person | null): string {
+  return say.replaceAll("{firm}", person?.firm ?? "their firm").replaceAll("{name}", person?.name.trim().split(/\s+/)[0] ?? "[name]");
+}
+
 type Done = { id: string; name: string; outcome: string; time: string };
 
 function useUndo() {
@@ -109,8 +114,8 @@ export function Workspace({ people, later, done, method, opener, canManage, guid
                 {guide.rows.map((r) => (
                   <div key={r.when} className="flex flex-wrap items-start gap-x-4 gap-y-0.5 py-2.5 text-[14px]">
                     <dt className="w-32 shrink-0 font-medium text-ink">{r.when}</dt>
-                    <dd className="min-w-[200px] flex-1 text-muted">{person ? r.say.replace("{firm}", person.firm) : r.say.replace("{firm}", "their firm")}</dd>
-                    <CopyButton value={person ? r.say.replace("{firm}", person.firm) : r.say} label="Copy" />
+                    <dd className="min-w-[200px] flex-1 text-muted">{fill(r.say, person)}</dd>
+                    <CopyButton value={fill(r.say, person)} label="Copy" />
                   </div>
                 ))}
               </dl>
@@ -156,14 +161,14 @@ function Panel({ person, opener, useOther, setUseOther, canManage, instagram }: 
 
       <div className="rounded-[14px] bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[13px] font-semibold text-faint">{message ? "Message, ready to paste" : "What to say"}</p>
+          <p className="text-[13px] font-semibold text-faint">{!message ? "What to say" : message.includes("[") ? "Fill in the [brackets], then paste" : "Message, ready to paste"}</p>
           {person.messageB ? (
             <button type="button" onClick={() => setUseOther(!useOther)} className="text-[13px] text-accent underline underline-offset-4">
               Use opener {useOther ? opener : opener === "B" ? "C" : "B"} instead
             </button>
           ) : null}
         </div>
-        {message ? <p className="mt-1.5 max-w-[62ch] whitespace-pre-line text-[16px] leading-relaxed text-ink">{message}</p> : <p className="mt-1.5 text-[14.5px] text-muted">This script is not written yet.</p>}
+        {message ? <p className="mt-1.5 max-w-[62ch] whitespace-pre-line text-[16px] leading-relaxed text-ink">{message}</p> : <p className="mt-1.5 text-[14.5px] text-muted">{person.step === "loom_followup" ? "It depends on whether they've opened it. Pick the right one below." : "This script is not written yet."}</p>}
       </div>
 
       {canManage ? (

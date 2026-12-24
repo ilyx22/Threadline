@@ -25,7 +25,44 @@ export const FILE_SOPS: FileSop[] = [
     updated: "23 Dec 2026",
     tags: ["Instagram", "Email", "Outreach"],
   },
+  {
+    key: "dream-100-process",
+    title: "Dream 100: the daily process",
+    summary: "Every step from research to closing, with the lesson each one comes from.",
+    file: "dream-100-process.md",
+    updated: "24 Dec 2026",
+    tags: ["Dream 100", "Outreach"],
+  },
+  {
+    key: "dream-100-finding-people",
+    title: "Dream 100: finding people",
+    summary: "Who to look for, where to find them, and the weekly routine.",
+    file: "dream-100-finding-people.md",
+    updated: "24 Dec 2026",
+    tags: ["Dream 100", "Outreach"],
+  },
+  {
+    key: "dream-100-page-and-messages",
+    title: "Dream 100: page and messages",
+    summary: "What goes on their page, the first message, follow-ups and replies.",
+    file: "dream-100-page-and-messages.md",
+    updated: "24 Dec 2026",
+    tags: ["Dream 100", "Outreach"],
+  },
+  {
+    key: "dream-100-filming",
+    title: "Dream 100: how to film the video",
+    summary: "Examples to watch, what to film once, what to film each time, and the script.",
+    file: "dream-100-filming.md",
+    updated: "24 Dec 2026",
+    tags: ["Dream 100", "Filming"],
+  },
 ];
+
+/** The guides that belong to one sales method, shown on that method's page. */
+export const METHOD_SOPS: Record<string, string[]> = {
+  dream100: ["dream-100-process", "dream-100-finding-people", "dream-100-page-and-messages", "dream-100-filming"],
+};
 
 export function fileSop(key: string): FileSop | undefined {
   return FILE_SOPS.find((s) => s.key === key);

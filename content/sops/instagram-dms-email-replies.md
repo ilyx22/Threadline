@@ -31,12 +31,12 @@ Version 23 Dec 2026. Sources: Imperium "DM Sorcery" (Charlie Morgan's academy), 
 | **"Sure" / "yes" / thumbs up** | Q1: "Great. So I make it relevant, what does {firm} mainly sell, and who's the ideal client?" |
 | They answer Q1 | Q2: "Got it. Roughly how many new clients a month now, and where do most come from: referrals, ads, something else?" |
 | They answer Q2 | Q3: "Last one. Have you tried video before, or is it mainly time that stops you?" |
-| They answer Q3 | **Deliver the free script** within 24 h (generated in the backend Scripts tool from their answers), then: "Here it is. If you want, I can show you how we'd run this every week so you only spend about an hour filming. It's a call where I map out your first month. Want the link?" |
+| They answer Q3 | **Deliver the free script** within 24 h (generated in the backend Scripts tool from their answers), then: "Here it is. If you want, I can show you how we'd run this for you. You film twice a month and we direct you live. It's a call where I map out your first month. Want the link?" |
 | **"Yes" to the call** | Send the application link (step 1 form). Qualified applicants land on the 45-min Diagnosis call. Log as "Link sent". |
 | **No response after the script** | Nudges at 24 h, then every 48 h, up to 6 in total. Each one adds something: a second hook for the same script, one tip, a question about their firm. Never "just checking in". |
 | **No response after the link** | Up to 5 nudges, 48 h apart: "Did the link work?", "Happy to hold a slot this week", and so on. |
 | **"How much?"** | "Depends on what you need, which is why I don't quote in DMs. The call is where I map it out and give you the number. Want the link?" |
-| **"Not now" / "no time"** | "Totally fair. That's actually the problem we fix: about an hour a month of your time. Want me to check back in February?" Then set a reminder in Prospects. |
+| **"Not now" / "no time"** | "Totally fair. That's actually the problem we fix: you film twice a month and we do the rest. Want me to check back in February?" Then set a reminder in Prospects. |
 | **"Not interested"** | "No problem, thanks for letting me know. All the best with {firm}." Mark as Lost (Not interested). Never push. |
 | **Not a fit** (not US, students, vendors, tiny) | Answer politely, then mark as Lost (Not a fit). |
 
@@ -57,7 +57,7 @@ Opener sent → Replied → Positive (said yes to the script) → Script sent �
    - If they fit: "Let me book you in now." Book the 45-min call live while on the phone, then send the reminder email.
    - **No answer:** leave a 15-second voicemail, then send the email reply below the same day.
 2. **No phone number:** send this reply:
-   > Hi {name}, thanks for getting back to me. Short version: we script, edit and post short videos for founders like you, and you film about an hour a month. Easiest next step is a quick call where I map out what this would look like for {firm}: {calendly_link}. Or just reply with a time that suits and I'll send an invite. — Ilyas
+   > Hi {name}, thanks for getting back to me. Short version: we script, edit and post short videos for founders like you. You film twice a month and we direct you live. Easiest next step is a quick call where I map out what this would look like for {firm}: {calendly_link}. Or just reply with a time that suits and I'll send an invite. — Ilyas
    >
    > P.S. Here's one example of what I mean: {one asset: a script sample or breakdown}
 3. **They ask a question** (price, how it works) by email: answer in one line, never with a price. "It depends on scope, which I'd rather map out with you than guess. A quick call covers it: {link}."
