@@ -15,11 +15,15 @@ export type HotLeadEvent = { inquiryId: string; name: string; source: InboxSourc
 /** minutes: how long they have waited in working minutes (0, 5 or 15). */
 export type WaitingEvent = { inquiryId: string; name: string; channel: string; minutes: number };
 
+export type OpenedEvent = { prospectId: string; name: string };
+
 export interface OwnerNotifier {
   readonly name: string;
   notifyHotLead(event: HotLeadEvent): Promise<void>;
   /** Absent when no real channel is connected. */
   notifyWaiting?(event: WaitingEvent): Promise<void>;
+  /** A Dream 100 person opened their page for the first time. */
+  notifyOpened?(event: OpenedEvent): Promise<void>;
 }
 
 /** A lead is hot when it wants a conversation and scores at least this. */
@@ -46,15 +50,21 @@ export function slackText(e: WaitingEvent, base = appUrl()): string {
   return `${lead} <${base.replace(/\/$/, "")}/admin/inbox?lead=${encodeURIComponent(e.inquiryId)}|Open it>`;
 }
 
+export function slackOpenedText(e: OpenedEvent, base = appUrl()): string {
+  return `${escapeSlack(e.name)} just opened their page. Message them now. <${base.replace(/\/$/, "")}/admin/sales/dream-100?who=${encodeURIComponent(e.prospectId)}|Open it>`;
+}
+
 export function slackNotifier(url: string, send: typeof fetch = fetch): OwnerNotifier {
+  const post = async (text: string) => {
+    const r = await send(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(5000) });
+    // Never put the URL in an error: it is a credential.
+    if (!r.ok) throw new Error(`Slack answered ${r.status}`);
+  };
   return {
     name: "slack",
     notifyHotLead: logNotifier.notifyHotLead,
-    async notifyWaiting(event) {
-      const r = await send(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: slackText(event) }), signal: AbortSignal.timeout(5000) });
-      // Never put the URL in an error: it is a credential.
-      if (!r.ok) throw new Error(`Slack answered ${r.status}`);
-    },
+    notifyWaiting: (event) => post(slackText(event)),
+    notifyOpened: (event) => post(slackOpenedText(event)),
   };
 }
 

@@ -35,6 +35,20 @@ So I did the work for you, {name}. It's a full short video plan made just for {f
 
 [Link]`;
 
+/** The two lines the Dream 100 page chooses by itself: before they open it, and straight after. */
+export const DREAM100_UNOPENED = "No rush on this, {name}. If you only look at one bit, make it the first line of the script: [first line]";
+export const DREAM100_OPENED = "Saw you checked out your package, {name}. (Added a quick video for you below too.) What did you think? We'd be happy to make your next video free. If it's not for you, no worries, just let us know.";
+
+/** The message for a Dream 100 person, from what their page says. Anything still in [brackets] is filled in by hand. */
+export function dream100Message(step: StepKey, page: { gap: string | null; firstLine: string | null; url: string; live: boolean; firstOpenedAt: Date | null; waiting: boolean } | undefined): string | null {
+  if (step === "loom") return DREAM100_FIRST.replace(/\[The gap[^\n]*\]/, (m) => page?.gap ?? m).replace("[Link]", () => (page?.live ? page.url : "[Link]"));
+  if (step !== "loom_followup") return null;
+  if (page?.waiting) return DREAM100_OPENED;
+  // Opened a while ago: which line fits is the owner's call, from the list below.
+  if (page?.firstOpenedAt) return null;
+  return DREAM100_UNOPENED.replace("[first line]", () => (page?.firstLine ? `"${page.firstLine}"` : "[first line]"));
+}
+
 export function fillCopy(template: string, p: { name: string; firm: string }): string {
   return template.replace(/\{name\}/g, firstName(p.name)).replace(/\{firm\}/g, p.firm.trim() || "your firm");
 }
@@ -86,8 +100,8 @@ export const GUIDES: Record<MethodKey, Guide | null> = {
   dream100: {
     title: "What to say next",
     rows: [
-      { when: "Not opened yet", say: "No rush on this, {name}. If you only look at one bit, make it the first line of the script: [first line]" },
-      { when: "Just opened it", say: "Saw you checked out your package, {name}. (Added a quick video for you below too.) What did you think? We'd be happy to make your next video free. If it's not for you, no worries, just let us know." },
+      { when: "Not opened yet", say: DREAM100_UNOPENED },
+      { when: "Just opened it", say: DREAM100_OPENED },
       { when: "Opened, gone quiet", say: "{name} opened the package we made, but won't tell us if they want a free video?! All jokes aside, are you completely against giving it a shot?" },
       { when: "Still quiet", say: "Your package: opened. Your reaction: unknown. Free video: still available. What's the verdict, {name}?" },
       { when: "Interested", say: "Awesome. Just let me know your best date, time and time zone and I'll book it in. Or here's my calendar: [link]" },

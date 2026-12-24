@@ -16,6 +16,7 @@ import { METHOD_SOPS, fileSop } from "@/lib/sops/files";
 import { formatTime } from "@/lib/utils/dates";
 import { KpiInput } from "../../_components/kpi-input";
 import { ImportIgBatchButton } from "../../prospects/ig-import";
+import { ImportDream100Button } from "./dream-page";
 import { Workspace } from "./workspace";
 
 export async function generateMetadata({ params }: { params: Promise<{ method: string }> }): Promise<Metadata> {
@@ -25,10 +26,11 @@ export async function generateMetadata({ params }: { params: Promise<{ method: s
 const SHORT: Record<string, string> = { ig_replies: "replies", ig_positive: "said yes", ig_booked: "booked", loom_replies: "replies", li_replies: "replies", pickups: "picked up", call_bookings: "booked", email_replies: "replies" };
 
 /** One sales method: who to contact, what to say, tick them off, move on. */
-export default async function MethodPage({ params }: { params: Promise<{ method: string }> }) {
+export default async function MethodPage({ params, searchParams }: { params: Promise<{ method: string }>; searchParams: Promise<{ who?: string | string[] }> }) {
   const admin = await requireInternal("acquisition.view");
   const m = methodBySlug((await params).method);
   if (!m) notFound();
+  const { who } = await searchParams;
   const day = await methodWorkday(m.key);
   const { current, today, values } = day;
   const [done, typed] = await Promise.all([doneToday(m.key, today), typedKeys(today)]);
@@ -94,6 +96,7 @@ export default async function MethodPage({ params }: { params: Promise<{ method:
           canManage={canManage}
           guide={guide}
           finished={finished}
+          who={typeof who === "string" ? who : undefined}
         />
       )}
 
@@ -122,6 +125,7 @@ export default async function MethodPage({ params }: { params: Promise<{ method:
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[13.5px]">
           {m.key === "instagram" && canManage ? <ImportIgBatchButton /> : null}
+          {m.key === "dream100" && canManage ? <ImportDream100Button /> : null}
           <Link href="/admin/prospects" className="text-accent underline underline-offset-4">
             All prospects
           </Link>

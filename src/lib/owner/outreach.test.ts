@@ -66,7 +66,7 @@ describe("outreach steps", () => {
   });
 
   it("has a guide file for every Dream 100 link", () => {
-    for (const f of ["process", "finding-people", "page-and-messages", "filming"]) assert.ok(readFileSync(`content/sops/dream-100-${f}.md`, "utf8").startsWith("# Dream 100"));
+    for (const f of ["process", "finding-people", "podcasts", "page-and-messages", "filming"]) assert.ok(readFileSync(`content/sops/dream-100-${f}.md`, "utf8").startsWith("# Dream 100"));
     assert.ok(GUIDES.dream100!.rows.every((r) => !/\$\d/.test(r.say)));
   });
 

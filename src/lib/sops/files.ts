@@ -57,11 +57,19 @@ export const FILE_SOPS: FileSop[] = [
     updated: "24 Dec 2026",
     tags: ["Dream 100", "Filming"],
   },
+  {
+    key: "dream-100-podcasts",
+    title: "Dream 100: podcasts to find people",
+    summary: "The shows to check every Friday, five for each industry.",
+    file: "dream-100-podcasts.md",
+    updated: "24 Dec 2026",
+    tags: ["Dream 100", "Outreach"],
+  },
 ];
 
 /** The guides that belong to one sales method, shown on that method's page. */
 export const METHOD_SOPS: Record<string, string[]> = {
-  dream100: ["dream-100-process", "dream-100-finding-people", "dream-100-page-and-messages", "dream-100-filming"],
+  dream100: ["dream-100-process", "dream-100-finding-people", "dream-100-podcasts", "dream-100-page-and-messages", "dream-100-filming"],
 };
 
 export function fileSop(key: string): FileSop | undefined {

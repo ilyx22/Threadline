@@ -70,6 +70,21 @@ function isControlFlowSignal(error: unknown): boolean {
  */
 const ActionFormPending = React.createContext(false);
 
+/**
+ * The answer can arrive while React is still waiting on the refreshed page, and
+ * it sometimes misses its cue to finish: the save worked but the button stayed
+ * off until something else was clicked. A small ordinary update while we wait
+ * gives it that cue. Found 24 Dec 2026 (scripts/qa/tick-stress.ts).
+ */
+function useNudge(pending: boolean) {
+  const [, nudge] = React.useState(0);
+  React.useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(() => nudge((n) => n + 1), 250);
+    return () => clearInterval(timer);
+  }, [pending]);
+}
+
 export type ActionFormRenderProps = {
   pending: boolean;
   fieldErrors: Record<string, string>;
@@ -115,6 +130,8 @@ export function ActionForm<T>({
   const formRef = React.useRef<HTMLFormElement>(null);
   const [formVersion, setFormVersion] = React.useState(0);
   const handled = React.useRef<ActionResult<T> | null>(null);
+
+  useNudge(pending);
 
   React.useEffect(() => {
     if (!state || handled.current === state) return;
@@ -229,6 +246,7 @@ export function ActionButton({
   onDone?: () => void;
 }) {
   const [pending, startTransition] = React.useTransition();
+  useNudge(pending);
 
   const run = () => {
     if (confirm && !window.confirm(confirm)) return;

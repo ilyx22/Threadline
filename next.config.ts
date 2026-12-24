@@ -43,6 +43,9 @@ const csp = cspWith("'none'");
 /** /admin/calendar embeds the owner's Google Calendar; only that route may frame it. */
 const calendarCsp = cspWith("https://calendar.google.com");
 
+/** A Dream 100 page plays the owner's Loom or YouTube video; only that route may frame them. */
+const personPageCsp = cspWith("https://www.loom.com https://www.youtube-nocookie.com");
+
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
   // Two years, subdomains included. Not submitted to the preload list: that is
@@ -84,6 +87,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // Later rules override the same key, so this route alone allows the frame.
       { source: "/admin/calendar", headers: [{ key: "Content-Security-Policy", value: calendarCsp }] },
+      { source: "/p/:token", headers: [{ key: "Content-Security-Policy", value: personPageCsp }] },
     ];
   },
 };

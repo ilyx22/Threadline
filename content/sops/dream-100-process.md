@@ -34,7 +34,7 @@ Rules:
 - First ones: take up to a week and make them excellent. Speed comes later. (Dan 11, 12, 14)
 
 ## Step 6. Build their page
-Use the guide "Page and messages". Dan uses Gamma because it tells you when they open it. (Dan 2, 5, 7) Ours will live in our own backend with the same alert; until that's built, use Gamma.
+Use the guide "Page and messages". Dan uses Gamma because it tells you when they open it. (Dan 2, 5, 7) Ours is built into the backend: add their package, add your video, put it live, copy the link. You're told when they open it.
 
 ## Step 7. Record the video: part-reused (Dan 9; your choice)
 **Film once, well** (good light, clip-on mic, not sat at a desk): intro, two main points, any proof, the ask.

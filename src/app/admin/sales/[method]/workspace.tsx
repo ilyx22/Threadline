@@ -13,6 +13,7 @@ import type { IgStage } from "@/lib/owner/ig-batch";
 import { STEPS, type MethodKey } from "@/lib/owner/outreach";
 import type { Guide } from "@/lib/owner/outreach-copy";
 import { cn } from "@/lib/utils/cn";
+import { DreamPage } from "./dream-page";
 import { IgRowActions } from "../../prospects/instagram/ig-row-actions";
 
 /** Puts the picked person's name and firm into a line from the guide. */
@@ -39,9 +40,9 @@ function useUndo() {
   );
 }
 
-export function Workspace({ people, later, done, method, opener, canManage, guide, finished }: { people: Person[]; later: number; done: Done[]; method: { key: MethodKey; label: string }; opener: "B" | "C"; canManage: boolean; guide: Guide | null; finished: boolean }) {
+export function Workspace({ people, later, done, method, opener, canManage, guide, finished, who }: { people: Person[]; later: number; done: Done[]; method: { key: MethodKey; label: string }; opener: "B" | "C"; canManage: boolean; guide: Guide | null; finished: boolean; who?: string }) {
   const undo = useUndo();
-  const [picked, setPicked] = React.useState<string | null>(null);
+  const [picked, setPicked] = React.useState<string | null>(who ?? null);
   const [useOther, setUseOther] = React.useState(false);
   const person = people.find((p) => p.id === picked) ?? people[0] ?? null;
 
@@ -105,7 +106,7 @@ export function Workspace({ people, later, done, method, opener, canManage, guid
       </section>
 
       <section aria-label="Selected person" className="space-y-5 rounded-lg border border-line bg-elevated p-5 sm:p-6">
-        {person ? <Panel person={person} opener={opener} useOther={useOther} setUseOther={setUseOther} canManage={canManage} instagram={method.key === "instagram"} /> : <p className="text-[14.5px] text-muted">Tick people off and they move here for their next step.</p>}
+        {person ? <Panel person={person} opener={opener} useOther={useOther} setUseOther={setUseOther} canManage={canManage} instagram={method.key === "instagram"} dream={method.key === "dream100"} /> : <p className="text-[14.5px] text-muted">Tick people off and they move here for their next step.</p>}
         <div className="border-t border-line-soft pt-4">
           <h3 className="text-[15px] font-semibold text-ink">{guide?.title ?? (method.key === "calls" ? "If they say no" : "If they reply")}</h3>
           {guide ? (
@@ -134,7 +135,7 @@ export function Workspace({ people, later, done, method, opener, canManage, guid
   );
 }
 
-function Panel({ person, opener, useOther, setUseOther, canManage, instagram }: { person: Person; opener: "B" | "C"; useOther: boolean; setUseOther: (v: boolean) => void; canManage: boolean; instagram: boolean }) {
+function Panel({ person, opener, useOther, setUseOther, canManage, instagram, dream }: { person: Person; opener: "B" | "C"; useOther: boolean; setUseOther: (v: boolean) => void; canManage: boolean; instagram: boolean; dream: boolean }) {
   const router = useRouter();
   const undo = useUndo();
   const step = STEPS[person.step];
@@ -159,6 +160,8 @@ function Panel({ person, opener, useOther, setUseOther, canManage, instagram }: 
         </div>
       </div>
 
+      {dream ? <DreamPage person={person} canManage={canManage} /> : null}
+
       <div className="rounded-[14px] bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[13px] font-semibold text-faint">{!message ? "What to say" : message.includes("[") ? "Fill in the [brackets], then paste" : "Message, ready to paste"}</p>
@@ -168,7 +171,7 @@ function Panel({ person, opener, useOther, setUseOther, canManage, instagram }: 
             </button>
           ) : null}
         </div>
-        {message ? <p className="mt-1.5 max-w-[62ch] whitespace-pre-line text-[16px] leading-relaxed text-ink">{message}</p> : <p className="mt-1.5 text-[14.5px] text-muted">{person.step === "loom_followup" ? "It depends on whether they've opened it. Pick the right one below." : "This script is not written yet."}</p>}
+        {message ? <p className="mt-1.5 max-w-[62ch] whitespace-pre-line text-[16px] leading-relaxed text-ink">{message}</p> : <p className="mt-1.5 text-[14.5px] text-muted">{person.step === "loom_followup" ? "They've opened it before. Pick the line that fits from the list below." : "This script is not written yet."}</p>}
       </div>
 
       {canManage ? (

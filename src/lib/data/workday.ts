@@ -8,8 +8,10 @@ import { weekOneDue } from "@/lib/won/won";
 import { fillOpener, openerOfDay, peopleFor } from "@/lib/owner/ig-batch";
 import { OUTREACH_START, addDaysYmd, dailyFloor, kpiDef, ukToday, ymdToDate, type Values } from "@/lib/owner/kpis";
 import { METHODS, STEPS, currentStep, method, methodHref, type Method, type MethodKey, type StepKey } from "@/lib/owner/outreach";
-import { stepCopy } from "@/lib/owner/outreach-copy";
+import { livePages, pagePath, type PageInfo } from "@/lib/dream100/pages";
+import { dream100Message, stepCopy } from "@/lib/owner/outreach-copy";
 import { currentBlock, ukTimeNow } from "@/lib/owner/routine";
+import { formatDateTime } from "@/lib/utils/dates";
 
 /** How many new people to show when no daily target applies yet. */
 const NO_TARGET_BATCH = 10;
@@ -28,7 +30,10 @@ const candidates = cache(async () =>
   }),
 );
 
-export type Person = { id: string; name: string; firm: string; step: StepKey; count: number; stepLabel: string; note: string | null; message: string | null; messageB: string | null; link: { href: string; label: string } | null; late: boolean };
+export type Person = { id: string; name: string; firm: string; step: StepKey; count: number; stepLabel: string; note: string | null; message: string | null; messageB: string | null; link: { href: string; label: string } | null; late: boolean; page: PersonPage | null };
+
+/** A Dream 100 person's page, ready to show. */
+export type PersonPage = { path: string; url: string; ready: boolean; live: boolean; videoUrl: string | null; noticed: string | null; links: { label: string; url: string }[]; opened: string | null; opens: number; played: boolean };
 
 export type MethodDay = {
   method: Method;
@@ -44,7 +49,7 @@ export type MethodDay = {
   startsOn: string | null;
 };
 
-function toPerson(c: Candidate, step: StepKey, opener: "B" | "C", today: string): Person {
+function toPerson(c: Candidate, step: StepKey, opener: "B" | "C", today: string, page?: PageInfo): Person {
   const name = c.contactName?.trim() || c.company;
   const firm = c.company;
   const fill = (t: string | null) => (t === null ? null : fillOpener(t, { name: c.contactName ?? "", firm, detail: c.igDetail, people: peopleFor(c.sourceNote) }));
@@ -56,16 +61,17 @@ function toPerson(c: Candidate, step: StepKey, opener: "B" | "C", today: string)
     firm,
     step,
     count: c.outreachCount,
-    stepLabel: s.max && c.outreachCount > 0 ? `${s.label}, ${c.outreachCount} so far` : s.label,
+    stepLabel: page?.waiting ? "opened it, message now" : s.max && c.outreachCount > 0 ? `${s.label}, ${c.outreachCount} so far` : s.label,
     note: c.igDetail,
-    message: fill(stepCopy(step, opener)),
+    message: fill(s.method === "dream100" ? dream100Message(step, page) : stepCopy(step, opener)),
     messageB: step === "ig_opener" ? fill(stepCopy(step, other)) : null,
     link: s.method === "instagram" && c.igHandle ? { href: `https://www.instagram.com/${c.igHandle}/`, label: `@${c.igHandle}` } : c.website ? { href: c.website, label: "Their website" } : c.igHandle ? { href: `https://www.instagram.com/${c.igHandle}/`, label: `@${c.igHandle}` } : null,
     late: !s.first && c.nextActionDueAt !== null && c.nextActionDueAt < ymdToDate(today),
+    page: page ? { path: pagePath(page.token), url: page.url, ready: page.ready, live: page.live, videoUrl: page.videoUrl, noticed: page.noticed, links: page.links, opened: page.firstOpenedAt ? formatDateTime(page.firstOpenedAt) : null, opens: page.opens, played: page.playedAt !== null } : null,
   };
 }
 
-function methodDay(m: Method, all: Candidate[], values: Values, today: string, emailWaiting: number): MethodDay {
+function methodDay(m: Method, all: Candidate[], values: Values, today: string, emailWaiting: number, pages: Map<string, PageInfo>): MethodDay {
   const opener = openerOfDay(today);
   const target = dailyFloor(kpiDef(m.send)!, today);
   const done = values[today]?.[m.send] ?? 0;
@@ -78,12 +84,14 @@ function methodDay(m: Method, all: Candidate[], values: Values, today: string, e
     if (STEPS[step].first && (c.outreachCount === 0 || step === "call")) {
       // Instagram openers are worked in order whatever their date; the rest wait for it.
       if (step === "ig_opener" || c.nextActionDueAt === null || c.nextActionDueAt < endOfDay || !c.firstTouchAt) fresh.push({ c, step });
-    } else if (c.nextActionDueAt === null || c.nextActionDueAt < endOfDay) followUps.push(toPerson(c, step, opener, today));
+      // Someone who has just opened their page is due now, whatever the date says.
+    } else if (c.nextActionDueAt === null || c.nextActionDueAt < endOfDay || pages.get(c.id)?.waiting) followUps.push(toPerson(c, step, opener, today, pages.get(c.id)));
   }
+  if (m.key === "dream100") followUps.sort((a, b) => Number(pages.get(b.id)?.waiting ?? false) - Number(pages.get(a.id)?.waiting ?? false));
   const room = target === null ? NO_TARGET_BATCH : Math.max(0, target - done);
   const tierRank = (t: string) => (t === "a" ? 0 : t === "b" ? 1 : 2);
   if (m.key === "dream100") fresh.sort((a, b) => tierRank(a.c.tier) - tierRank(b.c.tier));
-  const people = [...followUps, ...fresh.slice(0, room).map(({ c, step }) => toPerson(c, step, opener, today))];
+  const people = [...followUps, ...fresh.slice(0, room).map(({ c, step }) => toPerson(c, step, opener, today, pages.get(c.id)))];
   // Cold email sends itself: what is left is the replies.
   const left = m.key === "email" ? emailWaiting : (target === null ? 0 : Math.max(0, target - done)) + followUps.length;
   const startsOn = target === null && today < OUTREACH_START && m.key !== "email" ? "4 Jan" : null;
@@ -93,9 +101,9 @@ function methodDay(m: Method, all: Candidate[], values: Values, today: string, e
 export const workday = cache(async (now?: Date) => {
   const at = now ?? new Date();
   const today = ukToday(at);
-  const [all, values, waiting] = await Promise.all([candidates(), kpiValues(today), waitingPeople(at)]);
+  const [all, values, waiting, pages] = await Promise.all([candidates(), kpiValues(today), waitingPeople(at), livePages()]);
   const emailWaiting = waiting.filter((w) => w.channel === "email").length;
-  const methods = METHODS.map((m) => methodDay(m, all, values, today, emailWaiting));
+  const methods = METHODS.map((m) => methodDay(m, all, values, today, emailWaiting, pages));
   return { today, values, waiting, methods };
 });
 
@@ -145,6 +153,7 @@ const BLOCK: Record<string, { href: string; minutes: number }> = {
 
 export async function todayRows(): Promise<{ today: string; rows: TodayRow[]; next: TodayRow | null; waiting: number }> {
   const day = await workday();
+  const opened = (await livePages()).size ? day.methods.find((m) => m.method.key === "dream100")!.people.filter((p) => p.stepLabel === "opened it, message now") : [];
   const routine = await routineToday(day.today);
   const of = (k: MethodKey) => day.methods.find((m) => m.method.key === k)!;
   const methodRow = (m: MethodDay, time: string, ticked: boolean): TodayRow => ({
@@ -178,13 +187,14 @@ export async function todayRows(): Promise<{ today: string; rows: TodayRow[]; ne
   for (const w of await weekOneDue(ymdToDate(addDaysYmd(day.today, 1)))) rows.unshift({ key: `week-${w.orgId}`, time: "Today", title: `${w.name}: first week`, detail: `${w.count} ${w.count === 1 ? "step" : "steps"} due`, done: null, target: null, finished: false, href: `/admin/clients/${w.orgId}/week-one`, minutes: 15, tickKey: null });
   // Methods with no fixed time in the routine still have a target to hit.
   if (routine.kind === "weekday") for (const m of day.methods) if (!placed.has(m.method.key) && (m.target !== null || m.left > 0)) rows.push(methodRow(m, "Any time", false));
+  if (opened.length) rows.unshift({ key: "opened", time: "Now", title: opened.length === 1 ? `${opened[0].name} opened their page` : `${opened.length} people opened their page`, detail: "Message them while it's fresh", done: null, target: null, finished: false, href: `/admin/sales/dream-100?who=${opened[0].id}`, minutes: 5, tickKey: null });
   if (day.waiting.length)
     rows.unshift({ key: "inbox", time: "Now", title: "Inbox", detail: `${day.waiting.length} ${day.waiting.length === 1 ? "person is" : "people are"} waiting on you`, done: null, target: null, finished: false, href: "/admin/inbox", minutes: 10, tickKey: null });
 
   const timed = rows.filter((r) => /^\d/.test(r.time)).map((r) => ({ key: r.key, time: r.time, label: r.title }));
   const now = currentBlock(timed, ukTimeNow());
   const from = Math.max(0, rows.findIndex((r) => r.key === now));
-  const next = rows.find((r) => r.key === "inbox") ?? rows.find((r) => r.key.startsWith("week-")) ?? rows.slice(from).find((r) => !r.finished) ?? rows.find((r) => !r.finished) ?? null;
+  const next = rows.find((r) => r.key === "inbox") ?? rows.find((r) => r.key === "opened") ?? rows.find((r) => r.key.startsWith("week-")) ?? rows.slice(from).find((r) => !r.finished) ?? rows.find((r) => !r.finished) ?? null;
   return { today: day.today, rows, next, waiting: day.waiting.length };
 }
 

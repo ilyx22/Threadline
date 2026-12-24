@@ -1873,6 +1873,7 @@ model Prospect {
   /// How many times the current repeating step has been done.
   outreachCount Int     @default(0)
   outreachEvents OutreachEvent[]
+  page          ProspectPage?
 
   @@index([igStage, igImportedAt])
   @@index([state, nextActionDueAt])
@@ -3770,6 +3771,33 @@ model OutreachEvent {
 
   @@index([day])
   @@index([prospectId, at])
+}
+
+/// The private page a Dream 100 person is sent (/p/<token>): the package made
+/// for them, their video, and when they opened it. Only times are kept about the
+/// visitor: no address, no device, no cookie.
+model ProspectPage {
+  id            String    @id @default(cuid())
+  prospectId    String    @unique
+  /// Random and unguessable. The page answers 404 until publishedAt is set.
+  token         String    @unique
+  /// The one thing we noticed, for the owner's eyes.
+  noticed       String?
+  /// [{label, url}]: LinkedIn, YouTube and so on, for the owner's eyes.
+  links         Json      @default("[]")
+  /// The package, checked by src/lib/dream100/content.ts. Null until written.
+  content       Json?
+  /// A Loom or YouTube link.
+  videoUrl      String?
+  publishedAt   DateTime?
+  opens         Int       @default(0)
+  firstOpenedAt DateTime?
+  lastOpenedAt  DateTime?
+  playedAt      DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  prospect Prospect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
 }
 
 /// Ticks against the owner's repeating daily routine (src/lib/owner/routine.ts).
