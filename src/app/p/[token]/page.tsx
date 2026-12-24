@@ -69,7 +69,7 @@ function Offer() {
     <>
       <ol className={css.steps}>
         <li><b>Both</b><span>A quick call to agree the video.</span></li>
-        <li><b>You</b><span>Film the script on this page on your phone and send it over.</span></li>
+        <li><b>You</b><span>Film the script on this page on your phone, with me on a video call directing you. It takes about 30 minutes, and you don&rsquo;t need any kit.</span></li>
         <li><b>We</b><span>Edit it, add captions, design the cover and write the caption.</span></li>
         <li><b>Both</b><span>I show you the finished video on a call. You post it.</span></li>
       </ol>

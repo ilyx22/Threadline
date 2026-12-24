@@ -8,7 +8,7 @@ Fill the {braces} for each person. Nothing here has a price or a client result i
 4. **What's inside:** free offer, strategy, 12-week plan, full script, lead magnet, email.
 5. **Proof:** none of our own yet. The course allows someone else's result if you say clearly it's theirs and explain the method. (Dan 1) Use a checked example from their own field, linked, and say it isn't our work.
 6. **The offer:** "We'll make your next video free."
-   - You: a quick call, then film the script on your phone.
+   - You: a quick call, then film the script on your phone while Ilyas directs you live on a video call. About 30 minutes, no kit. (Your choice, on test; Dan doesn't teach this)
    - Us: script, editing, cover and caption, shown to you on a call. You post it. (Your choice; the course posts it too)
    - Two ways to say yes: reply, or book below. **[calendar]**
 7. **The problem:** what's holding their content back and what it costs them.

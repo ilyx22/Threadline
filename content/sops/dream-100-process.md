@@ -68,6 +68,14 @@ Then a confirmation message, a personal video under 45 seconds, a page of helpfu
 - Try to close on the first call. If they mention the free video, add it to month one. (Dan 13, 17)
 - If not closed, book the second call before hanging up, make the free video, and show it there. No call, no video. (Dan 13, 17)
 
+**Filming the free video (your choice, on test for the first 5 people):** you direct them live, without the kit.
+- They join the call on a laptop and film on their phone's own camera app. The phone does the recording, not the call.
+- Phone at eye level, facing a window, about an arm's length away so its microphone picks them up. Quiet room, notifications off.
+- Film a 10-second test, and have them play it back and check the sound before the real takes.
+- Do the opening 3 times, then the rest in short parts. Keep the script open on the laptop, next to the phone.
+- They send the original files by a shared folder link, not by WhatsApp, which lowers the quality.
+- After 5 people, check: did it look and sound good enough, did it stay near 30 minutes, and did they sign? Then keep it or go back to filming alone.
+
 ## Step 12. Use the work again
 Post one piece a day: "I made this for {company}." Work people ignore gets posted too. (Evan 9, 10)
 Post it 2 days after sending. Praise only, public material only, and take it down if they ask. A clip cut from someone's show needs a yes first. (Your choice.)
