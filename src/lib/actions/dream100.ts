@@ -34,7 +34,7 @@ export async function importDream100Action(_prev: ActionResult | null, formData:
     const r = await importPeople(prisma, people.data);
     await auditInternal(admin.user.id, { action: "dream100.import", entityType: "Prospect", summary: `Dream 100: ${r.created} added, ${r.updated} updated` });
     refresh();
-    return okVoid(`${r.created} added, ${r.updated} updated.`);
+    return okVoid(`${r.created} added, ${r.updated} updated${r.stopped ? `, ${r.stopped} left out because they asked not to be contacted` : ""}.`);
   });
 }
 

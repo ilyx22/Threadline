@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { releaseTwins, stopList } from "@/lib/owner/stop-list";
 import { prisma } from "@/lib/db/client";
 import { auditInternal } from "@/lib/auth/audit";
 import { requireInternalStrict } from "@/lib/auth/guard";
@@ -111,8 +112,11 @@ export async function saveProspectAction(
     const fallback = defaultNextAction(prospectState(state));
 
     const nextAction = input.nextAction ?? existing?.nextAction ?? fallback?.action ?? null;
+    // The form only knows the day. Saving it unchanged must not lose a time somebody asked to be rung at.
+    const sameDay = input.nextActionDueAt && existing?.nextActionDueAt && input.nextActionDueAt.toISOString().slice(0, 10) === existing.nextActionDueAt.toISOString().slice(0, 10);
     const nextActionDueAt =
-      input.nextActionDueAt ?? existing?.nextActionDueAt ?? fallback?.dueAt ?? null;
+      (sameDay ? existing.nextActionDueAt : input.nextActionDueAt) ?? existing?.nextActionDueAt ?? fallback?.dueAt ?? null;
+    if (!existing && (await stopList(prisma))({ name: input.contactName, company: input.company, website: input.website })) return err("They asked not to be contacted, so they weren't added.", "workflow");
 
     assertActiveRecord(state, { nextAction, nextActionDueAt }, "prospect");
 
@@ -151,6 +155,19 @@ export async function saveProspectAction(
 
     revalidateAll(`/admin/prospects/${record.id}`);
     return ok({ id: record.id }, existing ? "Saved." : "Prospect added.");
+  });
+}
+
+/** "Never call again" was pressed by mistake, or they changed their mind and got in touch. */
+export async function allowContactAction(prospectId: string, _prev: ActionResult | null, _form: FormData): Promise<ActionResult> {
+  return guarded(async () => {
+    const admin = await requireInternalStrict("acquisition.manage");
+    const p = await prisma.prospect.findUnique({ where: { id: prospectId }, select: { noContactAt: true, company: true } });
+    if (!p?.noContactAt) return err("They aren't on the do not contact list.", "workflow");
+    await releaseTwins(prisma, p.noContactAt);
+    await auditInternal(admin.user.id, { action: "prospect.allow_contact", entityType: "Prospect", entityId: prospectId, summary: `${p.company}: taken off the do not contact list` });
+    revalidateAll(`/admin/prospects/${prospectId}`);
+    return ok(undefined, "They can be contacted again. Set their next step below.");
   });
 }
 
@@ -247,6 +264,7 @@ export async function advanceProspectAction(
     });
     if (!prospect) return err("That prospect no longer exists.", "not_found");
 
+    if (prospect.noContactAt) return err("They asked not to be contacted. Allow it at the top of their record first, if that was a mistake.", "workflow");
     assertProspectTransition(prospect.state, input.to, {
       checks: prospect.checks
         .filter((c) => c.state === prospect.state)

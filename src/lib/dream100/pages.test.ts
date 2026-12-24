@@ -26,11 +26,11 @@ after(async () => {
 
 describe("Dream 100 pages", () => {
   it("adds a person once and updates them after that", async () => {
-    assert.deepEqual(await importPeople(prisma, [person("one")]), { created: 1, updated: 0 });
+    assert.deepEqual(await importPeople(prisma, [person("one")]), { created: 1, updated: 0, stopped: 0 });
     const first = await find("one");
     assert.equal(first.channel, "dream100");
     assert.equal(first.state, "qualified_a");
-    assert.deepEqual(await importPeople(prisma, [person("one", { company: `d100 ${stamp} ONE`, content })]), { created: 0, updated: 1 });
+    assert.deepEqual(await importPeople(prisma, [person("one", { company: `d100 ${stamp} ONE`, content })]), { created: 0, updated: 1, stopped: 0 });
     const again = await find("one");
     assert.equal(again.page!.token, first.page!.token);
     assert.ok(again.page!.content);

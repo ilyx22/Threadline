@@ -131,8 +131,9 @@ export default async function MethodPage({ params, searchParams }: { params: Pro
                     {w.since ? <WaitingClock since={w.since.toISOString()} hours={REPLY_HOURS} big /> : <span className="text-[13.5px] text-faint">follow-up due</span>}
                   </span>
                 </div>
-                {phone ? <p className="text-[14px] text-muted">{CALL_REPLIER.replace("{name}", w.name.split(/\s+/)[0])}</p> : null}
+                <p className="text-[13px] font-semibold text-faint">They said</p>
                 <p className="max-w-[62ch] whitespace-pre-wrap text-[15.5px] leading-relaxed text-ink">{w.said || "Nothing written down. Open the conversation to read it."}</p>
+                {phone ? <p className="text-[14px] text-muted"><span className="font-semibold text-ink">If you ring:</span> {CALL_REPLIER.replace("{name}", w.name.split(/\s+/)[0])}</p> : null}
                 {/* Only the first is open to edit: one answer at a time, most urgent first. */}
                 {w.id === waitingHere[0].id ? <AnswerPanel key={`${w.id}:${thread.draft?.id ?? "none"}:${thread.inquiry.answeredAt?.toISOString() ?? ""}`} inquiryId={w.id} stage={thread.inquiry.stage} waiting canManage={canManage} canDraft={thread.inquiry.category === "interested" || thread.inquiry.category === "question"} draft={thread.draft ? { body: thread.draft.body } : null} /> : <Link href={`/admin/inbox?lead=${w.id}`} className="inline-block py-1 text-[14px] text-accent underline underline-offset-4">Answer them</Link>}
               </article>

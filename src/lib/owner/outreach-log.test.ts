@@ -88,7 +88,7 @@ describe("ticking people off", () => {
   });
 
   it("counts every dial but each pick-up outcome correctly", async () => {
-    const p = await make({ channel: "cold call", igHandle: null, igStage: null, state: "qualified_b" });
+    const p = await make({ channel: "cold call", phone: "+13125550199", igHandle: null, igStage: null, state: "qualified_b" });
     const b = await counted();
     await tickOff({ prospectId: p.id, step: "call", count: 0, outcome: "no_answer", userId, now });
     await tickOff({ prospectId: p.id, step: "call", count: 1, outcome: "booked", userId, now });

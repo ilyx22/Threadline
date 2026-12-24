@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { cleanText, cleanUrl } from "@/lib/text/clean";
 import type { IgRow } from "@/lib/owner/ig-batch";
+import { stopList } from "@/lib/owner/stop-list";
 import { addDaysYmd, igDmFloor, isWeekday, ukToday, ymdToDate } from "@/lib/owner/kpis";
 
 /**
@@ -14,13 +15,16 @@ function nextWeekday(ymd: string): string {
   return d;
 }
 
-export async function importIgRows(db: PrismaClient, rows: IgRow[]): Promise<{ created: number; existing: number }> {
+export async function importIgRows(db: PrismaClient, rows: IgRow[]): Promise<{ created: number; existing: number; stopped: number }> {
   const existing = new Set(
     (await db.prospect.findMany({ where: { igHandle: { in: rows.map((r) => r.handle) } }, select: { igHandle: true } })).map(
       (p) => p.igHandle,
     ),
   );
-  const fresh = rows.filter((r) => !existing.has(r.handle)).sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+  const isStopped = await stopList(db);
+  const unknown = rows.filter((r) => !existing.has(r.handle));
+  const allowed = unknown.filter((r) => !isStopped({ name: r.name, company: r.firm, igHandle: r.handle, website: r.site }));
+  const fresh = allowed.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
 
   const now = new Date();
   const today = ukToday();
@@ -57,5 +61,5 @@ export async function importIgRows(db: PrismaClient, rows: IgRow[]): Promise<{ c
     usedToday++;
     created++;
   }
-  return { created, existing: existing.size };
+  return { created, existing: existing.size, stopped: unknown.length - allowed.length };
 }

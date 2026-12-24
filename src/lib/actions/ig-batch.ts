@@ -37,7 +37,7 @@ export async function importIgBatchAction(
     }
     if (parsed.rows.length === 0) throw new WorkflowError("No rows with a valid handle in that file.");
 
-    const { created, existing: existingCount } = await importIgRows(prisma, parsed.rows);
+    const { created, existing: existingCount, stopped } = await importIgRows(prisma, parsed.rows);
 
     await auditInternal(admin.user.id, {
       action: "prospect.import_instagram",
@@ -47,7 +47,7 @@ export async function importIgBatchAction(
     REVALIDATE.forEach((p) => revalidatePath(p));
     return ok(
       { created, existing: existingCount, skipped: parsed.skipped.length },
-      `Imported ${created}. ${existingCount} already in Prospects, ${parsed.skipped.length} rows skipped.`,
+      `Imported ${created}. ${existingCount} already in Prospects, ${parsed.skipped.length} rows skipped${stopped ? `, ${stopped} left out because they asked not to be contacted` : ""}.`,
     );
   });
 }

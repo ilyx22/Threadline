@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { prisma } from "@/lib/db/client";
 import { addContacts, linkedInUrl, parseContacts, stateCode } from "./contacts";
+import { importPeople } from "@/lib/dream100/pages";
+import { linkProspect } from "@/lib/inbox";
+import { importIgRows } from "./ig-import";
+import { currentStep } from "./outreach";
 import { logLinkedIn, tickOff, undoEvent, snapshot } from "./outreach-log";
+import { samePerson } from "./stop-list";
 
 const stamp = Date.now();
 const digits = String(stamp).slice(-4);
@@ -84,5 +89,65 @@ describe("adding people for LinkedIn and calls", () => {
     const back = await get("old");
     assert.ok(back.phone, "undo must not wipe a field the old record never knew about");
     assert.equal(back.outreachCount, 0);
+  });
+});
+
+describe("people who asked to be left alone", () => {
+  const who = { name: "Jo Stone", company: `${co("stop")} LLC`, phone: `303 555 ${digits}`, state: "CO", email: `jo${stamp}@example.com`, website: `https://stop${stamp}.example.com` };
+  const active = () => prisma.prospect.count({ where: { contactName: { equals: "Jo Stone", mode: "insensitive" }, company: { contains: `${stamp} stop` }, noContactAt: null } });
+
+  it("stop on every channel and can't come back through any import, until undone", async () => {
+    await addContacts(prisma, [who], "calls", "test");
+    // The same person, already on the Instagram list under a shorter firm name.
+    await prisma.prospect.create({ data: { company: co("stop"), contactName: "jo stone", channel: "instagram", igHandle: `jo${stamp}`, igStage: "to_dm" } });
+    const p = await prisma.prospect.findFirstOrThrow({ where: { email: who.email } });
+    const org = await prisma.organization.findFirst({ where: { kind: "internal" }, select: { id: true } });
+    if (org) await prisma.task.create({ data: { orgId: org.id, title: "Ring Jo", kind: "ops", entityType: "prospect", entityId: p.id } });
+    const t = await tickOff({ prospectId: p.id, step: "call", count: 0, outcome: "never", userId, now });
+    assert.equal(await active(), 0);
+    assert.equal(await prisma.task.count({ where: { entityId: p.id, status: "open" } }), 0);
+    const ig = await importIgRows(prisma, [{ handle: `other${stamp}`, name: "Jo Stone", firm: co("stop"), site: "", detail: "", url: "", score: "", followers: "", tag: "" } as never]);
+    assert.deepEqual([ig.created, ig.stopped], [0, 1]);
+    const d = await importPeople(prisma, [{ name: "Jo Stone", company: `The ${co("stop")}, Inc.`, noticed: "x", links: [], tier: "a" }]);
+    assert.deepEqual([d.created, d.stopped], [0, 1]);
+    assert.equal((await addContacts(prisma, [{ ...who, name: "J Stone", company: co("stop other") }], "calls", "test")).closed, 1); // same phone and email
+    await undoEvent(t.eventId, now);
+    assert.equal(await active(), 2);
+    await prisma.task.deleteMany({ where: { entityId: p.id } });
+  });
+
+  it("an email asking to stop takes them off the call list, and a real reply joins up with their number", async () => {
+    const row = (n: string, d: string) => ({ ...base, name: `Reply ${n}`, company: co(n), phone: `720 555 ${d}`, email: `${n}${stamp}@example.com` });
+    await addContacts(prisma, [row("unsub", String(Number(digits) + 1).padStart(4, "0").slice(-4)), row("keen", String(Number(digits) + 2).padStart(4, "0").slice(-4))], "calls", "test");
+    const org = (await prisma.organization.findFirst({ where: { kind: "internal" }, select: { id: true } })) ?? (await prisma.organization.create({ data: { slug: `int-${stamp}`, name: "Internal", kind: "internal", synthetic: true }, select: { id: true } }));
+    const inq = (n: string) => prisma.inquiry.create({ data: { orgId: org.id, name: `Reply ${n}`, email: `${n}${stamp}@EXAMPLE.com`, channel: "email", source: "outbound", occurredAt: now, evidenceBasis: "measured", evidenceSource: "test" } });
+    const [a, b] = [await inq("unsub"), await inq("keen")];
+    await linkProspect(a.id, "unsubscribe", now);
+    await linkProspect(b.id, "interested", now);
+    assert.ok((await get("unsub")).noContactAt);
+    const keen = await get("keen");
+    assert.equal(keen.state, "replied");
+    assert.equal((await prisma.inquiry.findUniqueOrThrow({ where: { id: b.id } })).prospectId, keen.id);
+    await prisma.inquiry.deleteMany({ where: { id: { in: [a.id, b.id] } } });
+  });
+
+  it("knows the same firm however it's written, but not two people at one firm", () => {
+    assert.ok(samePerson({ name: "Jo Stone", company: "Smith & Co, LLC" }, { name: "jo stone", company: "Smith and Co" }));
+    assert.ok(!samePerson({ name: "Jo Stone", company: "Smith LLC" }, { name: "Al Stone", company: "Smith LLC" }));
+    assert.ok(!samePerson({ name: "Jo Stone", company: "LLC" }, { name: "Jo Stone", company: "Inc" }));
+    assert.ok(!samePerson({ name: "Jo Stone", website: "https://linkedin.com/in/a" }, { name: "Jo Stone", website: "https://linkedin.com/in/b" }));
+  });
+
+  it("a wrong number waits for a new one, and a Friday retry lands on Monday", async () => {
+    await addContacts(prisma, [{ ...base, company: co("wrong"), phone: `469 555 ${digits}` }], "calls", "test");
+    const p = await get("wrong");
+    await tickOff({ prospectId: p.id, step: "call", count: 0, outcome: "wrong_number", userId, now });
+    await assert.rejects(tickOff({ prospectId: p.id, step: "call", count: 0, outcome: "no_answer", userId, now }), /no number/);
+    await addContacts(prisma, [{ ...base, company: co("wrong"), phone: `972 555 ${digits}` }], "calls", "test");
+    const back = await get("wrong");
+    assert.deepEqual([currentStep(back), back.phone], ["call", `+1972555${digits}`]);
+    const friday = new Date("2032-04-16T17:00:00Z");
+    await tickOff({ prospectId: p.id, step: "call", count: 0, outcome: "no_answer", userId, now: friday });
+    assert.equal((await get("wrong")).nextActionDueAt!.toISOString().slice(0, 10), "2032-04-19");
   });
 });

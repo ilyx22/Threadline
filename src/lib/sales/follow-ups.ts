@@ -1,5 +1,9 @@
 import "server-only";
 import { prisma } from "@/lib/db/client";
+import { currentStep } from "@/lib/owner/outreach";
+
+/** What currentStep needs to say whether somebody is on a daily sales list. */
+const ON_LIST = { state: true, channel: true, igStage: true, firstTouchAt: true, outreachStep: true, noContactAt: true } as const;
 
 /**
  * Threadline's own follow-up queue (COM-07). Every open prospect whose next
@@ -11,11 +15,13 @@ import { prisma } from "@/lib/db/client";
 export async function remindProspectFollowUps(now = new Date()) {
   const internal = await prisma.organization.findFirst({ where: { kind: "internal" }, select: { id: true } });
   if (!internal) return 0;
-  const due = await prisma.prospect.findMany({
-    where: { nextActionDueAt: { lte: now }, closedAt: null },
-    select: { id: true, company: true, contactName: true, nextAction: true, nextActionDueAt: true, ownerId: true },
-    take: 500,
-  });
+  // People on a daily sales list are shown there, on the day. A task as well would only pile up.
+  const due = (await prisma.prospect.findMany({
+    where: { nextActionDueAt: { lte: now }, closedAt: null, noContactAt: null },
+    select: { id: true, company: true, contactName: true, nextAction: true, nextActionDueAt: true, ownerId: true, ...ON_LIST },
+    orderBy: { nextActionDueAt: "desc" },
+    take: 5000,
+  })).filter((p) => currentStep(p) === null).slice(0, 500);
   const unread = await prisma.application.findMany({
     where: { status: "new", createdAt: { lte: new Date(now.getTime() - 86_400_000) } },
     select: { id: true, name: true, company: true },
@@ -35,10 +41,11 @@ export async function remindProspectFollowUps(now = new Date()) {
 
 /** The queue as staff see it: due and overdue prospect actions, soonest first. */
 export async function followUpQueue(now = new Date()) {
-  return prisma.prospect.findMany({
-    where: { nextActionDueAt: { lte: new Date(now.getTime() + 86_400_000) }, closedAt: null },
+  const rows = await prisma.prospect.findMany({
+    where: { nextActionDueAt: { lte: new Date(now.getTime() + 86_400_000) }, closedAt: null, noContactAt: null },
     orderBy: { nextActionDueAt: "asc" },
-    select: { id: true, company: true, contactName: true, nextAction: true, nextActionDueAt: true, owner: { select: { name: true } } },
-    take: 100,
+    select: { id: true, company: true, contactName: true, nextAction: true, nextActionDueAt: true, owner: { select: { name: true } }, ...ON_LIST },
+    take: 5000,
   });
+  return rows.filter((p) => currentStep(p) === null).slice(0, 100);
 }

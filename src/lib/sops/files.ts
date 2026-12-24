@@ -100,7 +100,7 @@ export const METHOD_SOPS: Record<string, string[]> = {
   instagram: ["instagram-dms-email-replies"],
   linkedin: ["linkedin"],
   calls: ["cold-calls"],
-  email: ["cold-email", "instagram-dms-email-replies"],
+  email: ["cold-email"],
 };
 
 export function fileSop(key: string): FileSop | undefined {

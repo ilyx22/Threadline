@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { requireInternal } from "@/lib/auth/guard";
 import { getProspect, listWedges } from "@/lib/data/acquisition";
-import { advanceProspectAction, toggleProspectCheckAction } from "@/lib/actions/acquisition";
+import { ActionForm, SubmitButton } from "@/components/forms/action-form";
+import { formatDate } from "@/lib/utils/dates";
+import { advanceProspectAction, allowContactAction, toggleProspectCheckAction } from "@/lib/actions/acquisition";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import {
@@ -96,6 +98,17 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
           ) : null}
         </div>
       </header>
+
+      {prospect.noContactAt ? (
+        <div role="note" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-negative-soft p-4 text-[14.5px] text-ink">
+          <p>
+            <strong>They asked not to be contacted</strong> on {formatDate(prospect.noContactAt)}. They&rsquo;re off every list, and can&rsquo;t be added again.
+          </p>
+          <ActionForm action={allowContactAction.bind(null, prospect.id) as never}>
+            <SubmitButton variant="outline">This was a mistake</SubmitButton>
+          </ActionForm>
+        </div>
+      ) : null}
 
       <NextActionCard
         nextAction={prospect.nextAction}

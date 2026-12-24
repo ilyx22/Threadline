@@ -12,6 +12,7 @@ import { tickOffAction, undoTickAction } from "@/lib/actions/outreach";
 import type { Person } from "@/lib/data/workday";
 import { STEPS } from "@/lib/owner/outreach";
 import { CALL_ANGLES, CALL_OBJECTIONS, CALL_SCRIPT } from "@/lib/owner/outreach-copy";
+import { allowedByLaw, theirTime } from "@/lib/owner/us-time";
 import { cn } from "@/lib/utils/cn";
 
 type Done = { id: string; name: string; outcome: string; time: string };
@@ -32,8 +33,16 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
  */
 export function CallDesk({ people, later, done, tries, slots, booking, canManage, noNumber }: { people: Person[]; later: number; done: Done[]; tries: Record<string, string[]>; slots: Record<string, string>; booking: string; canManage: boolean; noNumber: number }) {
   const router = useRouter();
-  const [picked, setPicked] = React.useState<string | null>(null);
-  const person = people.find((p) => p.id === picked) ?? people[0] ?? null;
+  // The person on screen stays until a result is saved. The list behind them is
+  // re-sorted whenever the page refreshes, which can happen in the middle of a call.
+  const [held, setHeld] = React.useState<Person | null>(people[0] ?? null);
+  const [just, setJust] = React.useState<string | null>(null);
+  const tag = (p: Person) => `${p.id}:${p.count}`;
+  const waiting = people.filter((p) => tag(p) !== just);
+  const person = (held && (people.find((p) => tag(p) === tag(held)) ?? held)) ?? waiting[0] ?? null;
+  React.useEffect(() => {
+    if (!held && person) setHeld(person);
+  }, [held, person]);
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
       <section aria-label="People" className="rounded-lg border border-line bg-elevated p-4">
@@ -42,7 +51,7 @@ export function CallDesk({ people, later, done, tries, slots, booking, canManage
         <ul className="max-h-[272px] overflow-y-auto lg:max-h-[640px]">
           {people.map((p) => (
             <li key={p.id}>
-              <button type="button" onClick={() => setPicked(p.id)} aria-pressed={p.id === person?.id} className={cn("flex min-h-[58px] w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left focus-visible:outline-2 focus-visible:outline-accent", p.id === person?.id ? "bg-accent-soft" : "hover:bg-hover")}>
+              <button type="button" onClick={() => setHeld(p)} aria-pressed={p.id === person?.id} className={cn("flex min-h-[58px] w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left focus-visible:outline-2 focus-visible:outline-accent", p.id === person?.id ? "bg-accent-soft" : "hover:bg-hover")}>
                 <span className="min-w-0">
                   <span className="block truncate text-[14.5px] font-medium text-ink">{p.name}</span>
                   <span className="block truncate text-[13px] text-faint">{p.callAt ? `Asked for ${p.callAt} UK` : `${p.firm}${p.count ? `, try ${p.count + 1}` : ""}`}</span>
@@ -69,7 +78,7 @@ export function CallDesk({ people, later, done, tries, slots, booking, canManage
         ) : null}
       </section>
       <section aria-label="This call" className="rounded-lg border border-line bg-elevated p-5 sm:p-6">
-        {person ? <Call key={`${person.id}:${person.count}`} person={person} tries={tries[person.id] ?? []} slots={slots[person.usState ?? ""] ?? slots.ET} booking={booking} canManage={canManage} onDone={() => setPicked(null)} /> : <p className="text-[14.5px] text-muted">The next person to ring shows here, with the script.</p>}
+        {person ? <Call key={`${person.id}:${person.count}`} person={person} tries={tries[person.id] ?? []} slots={slots[person.usState ?? ""] ?? slots.ET} booking={booking} canManage={canManage} onDone={() => (setJust(tag(person)), setHeld(null))} onGone={() => setHeld(null)} /> : <p className="text-[14.5px] text-muted">The next person to ring shows here, with the script.</p>}
       </section>
     </div>
   );
@@ -85,7 +94,7 @@ async function undo(eventId: string) {
   }
 }
 
-function Call({ person, tries, slots, booking, canManage, onDone }: { person: Person; tries: string[]; slots: string; booking: string; canManage: boolean; onDone: () => void }) {
+function Call({ person, tries, slots, booking, canManage, onDone, onGone }: { person: Person; tries: string[]; slots: string; booking: string; canManage: boolean; onDone: () => void; /** Changed in another tab: let the list move on. */ onGone: () => void }) {
   const router = useRouter();
   const [started, setStarted] = React.useState<number | null>(null);
   const [ended, setEnded] = React.useState<number | null>(null);
@@ -104,6 +113,8 @@ function Call({ person, tries, slots, booking, canManage, onDone }: { person: Pe
     return () => clearInterval(t);
   }, [started, ended]);
   const seconds = started ? Math.max(0, Math.floor(((ended ?? now) - started) / 1000)) : 0;
+  const askedAt = when && !Number.isNaN(new Date(when).getTime()) ? new Date(when) : null;
+  const badTime = askedAt !== null && !allowedByLaw(askedAt, person.usState);
   const blocked = person.callable === "early" || person.callable === "late" || person.callable === "weekend";
 
   const save = React.useCallback(
@@ -121,6 +132,7 @@ function Call({ person, tries, slots, booking, canManage, onDone }: { person: Pe
           if (!r.ok) {
             sent.current = false;
             toast.error(r.error);
+            if (/already ticked off|no longer exists/.test(r.error)) onGone();
           } else {
             const id = r.data.eventId;
             toast({ title: `${person.name}: ${o.label.toLowerCase()}`, variant: "info", duration: 8000, action: { label: "Undo", onClick: () => void undo(id).then(() => router.refresh()) } });
@@ -133,11 +145,12 @@ function Call({ person, tries, slots, booking, canManage, onDone }: { person: Pe
         }
       });
     },
-    [angle, canManage, ended, note, onDone, person, router, started, when],
+    [angle, canManage, ended, note, onDone, onGone, person, router, started, when],
   );
 
-  // Number keys, so a no-answer takes one press. Never while typing.
+  // Number keys, so a no-answer takes one press. Only once they've been rung, and never while typing.
   React.useEffect(() => {
+    if (!started) return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || document.querySelector("[role=dialog]")) return;
@@ -149,7 +162,7 @@ function Call({ person, tries, slots, booking, canManage, onDone }: { person: Pe
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [save]);
+  }, [save, started]);
 
   const fill = (s: string) => s.replaceAll("{name}", person.name.trim().split(/\s+/)[0]).replaceAll("{firm}", person.firm).replaceAll("{slots}", slots);
   return (
@@ -164,6 +177,7 @@ function Call({ person, tries, slots, booking, canManage, onDone }: { person: Pe
         <Link href={`/admin/prospects/${person.id}`} className="text-[13.5px] text-accent underline underline-offset-4">Full record</Link>
       </div>
 
+      {person.waitUntil ? <p className="rounded-md bg-warning-soft px-3 py-2 text-[14px] text-ink">They asked for {person.callAt} UK. Ring them then.</p> : null}
       {WHEN[person.callable] ? <p className="rounded-md bg-warning-soft px-3 py-2 text-[14px] text-ink">{WHEN[person.callable]}.</p> : null}
       {person.stricter ? <p className="rounded-md bg-warning-soft px-3 py-2 text-[14px] text-ink">This state may have stricter calling rules. Check them before you ring.</p> : null}
 
@@ -181,7 +195,7 @@ function Call({ person, tries, slots, booking, canManage, onDone }: { person: Pe
       {canManage ? (
         <div className="space-y-3">
           <h3 className="text-[15px] font-semibold text-ink">What happened?</h3>
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-2 sm:grid-cols-2">
             {OUTCOMES.map((o, i) => (
               <Button key={o.key} size="lg" disabled={pending} variant={o.key === "booked" ? "accent" : "outline"} onClick={() => (o.asksWhen ? setAsking(!asking) : save(o.key))} aria-expanded={o.asksWhen ? asking : undefined} className="justify-between px-4 text-[14px]">
                 <span className="truncate">{o.label}</span>
@@ -195,14 +209,15 @@ function Call({ person, tries, slots, booking, canManage, onDone }: { person: Pe
                 When? UK time
                 <Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="mt-1" />
               </label>
-              <Button size="lg" variant="accent" disabled={pending || !when} onClick={() => save("callback")}>Save the time</Button>
+              <Button size="lg" variant="accent" disabled={pending || !when || badTime} onClick={() => save("callback")}>Save the time</Button>
+              {askedAt ? <p className={cn("w-full text-[13.5px]", badTime ? "font-medium text-negative" : "text-muted")}>{badTime ? "That's before 8am or after 9pm for them. Pick another time." : person.usState ? `That is ${theirTime(askedAt, person.usState)} for them.` : ""}</p> : null}
             </div>
           ) : null}
           <label className="block text-[13.5px] font-medium text-ink">
             Notes (optional)
             <Textarea rows={1} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} className="mt-1" />
           </label>
-          <p className="text-[13px] text-faint">Press the number on your keyboard, or click. It counts the call and brings up the next person.</p>
+          <p className="text-[13px] text-faint">Once you&rsquo;ve pressed Call, the number keys work too. Each press counts the call and brings up the next person.</p>
         </div>
       ) : null}
 

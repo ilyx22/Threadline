@@ -116,7 +116,7 @@ export const GUIDES: Record<MethodKey, Guide | null> = {
       { when: "They ask the price", say: "It depends on scope, which I'd rather map out with you than guess. Offer the call. Never put a price in writing." },
       { when: "They go quiet", say: "Next working day: offer a new time. Then every 2 to 3 days with something new." },
     ],
-    href: "/admin/sops/instagram-dms-email-replies",
+    href: "/admin/sops/cold-email",
     hrefLabel: "Open the full guide",
   },
   dream100: {

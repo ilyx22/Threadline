@@ -84,19 +84,28 @@ async function main() {
     await run(`(() => { const a = [...document.querySelectorAll("main a")].find((x) => x.href.startsWith("tel:")); a.addEventListener("click", (e) => e.preventDefault()); a.click(); })()`);
     await sleep(1600);
     check("calls: the timer runs", await run<boolean>(`/0:0[1-9]/.test(document.querySelector("[role=timer]")?.innerText ?? "")`));
+    // Mid-call, somebody better to ring turns up and the page refreshes: the person on screen must not change.
+    const pushy = await make("Pushy Co", { contactName: "Aaron Pushy", channel: "cold call", phone: "+13125550109", state: "contacted", firstTouchAt: new Date(), outreachStep: "call", outreachCount: 1, nextActionDueAt: new Date(Date.now() - 60_000) });
+    await run(`(async () => { await fetch(location.href, { headers: { RSC: "1" } }); window.dispatchEvent(new Event("focus")); })()`);
+    await run(`document.querySelector("main summary")?.click()`);
+    await run(`(() => { const c = [...document.querySelectorAll("main input[type=checkbox]")][0]; c.click(); c.click(); })()`); // a tick refreshes the page data
+    await until(async () => (await text()).includes("Aaron Pushy"));
+    check("calls: a refresh mid-call shows the new person in the list", (await text()).includes("Aaron Pushy"));
+    check("calls: but keeps who you're talking to, and the timer", await run<boolean>(`document.querySelector("[aria-label='This call'] h2")?.innerText === "Dana Reyes" && /0:[0-9]/.test(document.querySelector("[role=timer]")?.innerText ?? "")`));
+    await db.prospect.delete({ where: { id: pushy.id } });
     await click("Never gets done");
     await key("1");
     const e1 = await db.outreachEvent.findFirst({ where: { prospectId: c1.id }, orderBy: { at: "desc" } });
     check("calls: key 1 logs no answer, with the angle and time", e1?.outcome === "no_answer" && e1.angle === "time" && (e1.seconds ?? 0) >= 1, JSON.stringify({ o: e1?.outcome, a: e1?.angle, s: e1?.seconds }));
     check("calls: one press, one record", (await db.outreachEvent.count({ where: { prospectId: c1.id } })) === 1);
     await run(`[...document.querySelectorAll("button")].filter((b) => b.innerText.trim() === "Undo" && b.offsetParent && !b.closest("main")).at(-1)?.click()`);
+    await sleep(300);
     await until(async () => Boolean((await db.outreachEvent.findFirst({ where: { prospectId: c1.id } }))?.undoneAt));
     check("calls: undo from the message", Boolean((await db.outreachEvent.findFirst({ where: { prospectId: c1.id } }))?.undoneAt));
 
     await open(cdp, `${BASE}/admin/sales/linkedin`);
     await sleep(800);
     t = await text();
-    check("linkedin: someone who liked a post is offered", t.includes("Morgan Hill"));
     check("linkedin: an old Dream 100 request says take it back", /Sam Dream[\s\S]{0,40}take it back/.test(t));
     await click("Withdrawn");
     check("linkedin: withdrawn is saved and their step is unchanged", await db.prospect.findUniqueOrThrow({ where: { id: d1.id } }).then((p) => Boolean(p.liWithdrawnAt) && p.outreachStep === null));
@@ -107,10 +116,13 @@ async function main() {
     await click("Put it in the message");
     await until(async () => (await text()).includes("just opened a second office"));
     check("linkedin: what you noticed goes into the message", (await text()).includes("just opened a second office"));
-    await run(`[...document.querySelectorAll("main button")].find((b) => b.innerText.includes("Morgan Hill"))?.click()`);
-    await sleep(500);
-    await click("Request sent");
-    check("linkedin: a request is counted once", await db.outreachEvent.count({ where: { prospectId: l1.id, kpis: { contains: "li_requests" } } }).then((n) => n === 1));
+    const early = new Date() < new Date("2026-12-28T00:00:00Z") || [0, 6].includes(new Date().getUTCDay());
+    if (!early) {
+      await run(`[...document.querySelectorAll("main button")].find((b) => b.innerText.includes("Morgan Hill"))?.click()`);
+      await sleep(500);
+      await click("Request sent");
+    }
+    check(early ? "linkedin: nobody new is offered before the start date or at the weekend" : "linkedin: a request is counted once", early ? !(await text()).includes("Morgan Hill") : await db.outreachEvent.count({ where: { prospectId: l1.id, kpis: { contains: "li_requests" } } }).then((n) => n === 1));
 
     await open(cdp, `${BASE}/admin/sales/cold-email`);
     await sleep(800);

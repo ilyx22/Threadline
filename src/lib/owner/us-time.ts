@@ -39,6 +39,15 @@ export function callable(at: Date, state: string | null | undefined): Callable {
   return cs.some((c) => c.hour >= 18) ? "late" : "now";
 }
 
+/** Inside 8am to 9pm their time, any day: the outer limit even when they asked for the call. */
+export function allowedByLaw(at: Date, state: string | null | undefined): boolean {
+  const zones = state ? ZONES[state] : undefined;
+  return !zones || zones.every((z) => {
+    const h = clock(at, z).hour;
+    return h >= 8 && h < 21;
+  });
+}
+
 /** 0 is the best time to call them. Mornings and the end of the day beat midday (cold call lessons 14 and 15). */
 export function callRank(at: Date, state: string | null | undefined): number {
   const c = callable(at, state);

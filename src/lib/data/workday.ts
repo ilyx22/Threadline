@@ -9,7 +9,7 @@ import { fillOpener, openerOfDay, peopleFor } from "@/lib/owner/ig-batch";
 import { LINKEDIN_START, OUTREACH_START, addDaysYmd, dailyFloor, kpiDef, ukToday, ymdToDate, type Values } from "@/lib/owner/kpis";
 import { METHODS, STEPS, currentStep, method, methodHref, type Method, type MethodKey, type StepKey } from "@/lib/owner/outreach";
 import { livePages, pagePath, type PageInfo } from "@/lib/dream100/pages";
-import { callRank, callable, showPhone, stricterState, theirTime, type Callable } from "@/lib/owner/us-time";
+import { allowedByLaw, callRank, callable, showPhone, stricterState, theirTime, type Callable } from "@/lib/owner/us-time";
 import { dream100Message, linkedInMessage, stepCopy } from "@/lib/owner/outreach-copy";
 import { currentBlock, ukTimeNow } from "@/lib/owner/routine";
 import { formatDateTime } from "@/lib/utils/dates";
@@ -31,7 +31,7 @@ const candidates = cache(async () =>
   }),
 );
 
-export type Person = { id: string; name: string; firm: string; step: StepKey; count: number; stepLabel: string; note: string | null; message: string | null; messageB: string | null; link: { href: string; label: string } | null; late: boolean; page: PersonPage | null; /** Being worked somewhere else: only the LinkedIn request is wanted. */ side: boolean; engagedWith: string | null; phone: string | null; phoneLabel: string | null; email: string | null; usState: string | null; theirTime: string | null; callable: Callable; stricter: boolean; /** A time they asked to be rung, in UK time. */ callAt: string | null; linkedIn: "none" | "sent" | "accepted" };
+export type Person = { id: string; name: string; firm: string; step: StepKey; count: number; stepLabel: string; note: string | null; message: string | null; messageB: string | null; link: { href: string; label: string } | null; late: boolean; page: PersonPage | null; /** Being worked somewhere else: only the LinkedIn request is wanted. */ side: boolean; engagedWith: string | null; phone: string | null; phoneLabel: string | null; email: string | null; usState: string | null; theirTime: string | null; callable: Callable; stricter: boolean; /** A time they asked to be rung, in UK time. */ callAt: string | null; /** That time hasn't come yet. */ waitUntil: boolean; linkedIn: "none" | "sent" | "accepted" };
 
 /** A Dream 100 person's page, ready to show. */
 export type PersonPage = { path: string; url: string; ready: boolean; live: boolean; videoUrl: string | null; clipUrl: string | null; noticed: string | null; links: { label: string; url: string }[]; opened: string | null; opens: number; played: boolean };
@@ -86,7 +86,9 @@ function toPerson(c: Candidate, step: StepKey, opener: "B" | "C", today: string,
     email: c.email,
     usState: c.usState,
     theirTime: theirTime(now, c.usState),
-    callable: callable(now, c.usState),
+    // They named the time, so a call at 6:30 in their evening is fine. 9pm is the legal limit.
+    callable: callAt && callAt <= new Date(now.getTime() + 10 * 60_000) && allowedByLaw(now, c.usState) ? "now" : callable(now, c.usState),
+    waitUntil: callAt !== null && callAt > new Date(now.getTime() + 10 * 60_000),
     stricter: stricterState(c.usState),
     linkedIn: c.liAcceptedAt ? "accepted" : c.liRequestedAt && !c.liWithdrawnAt ? "sent" : "none",
     callAt: callAt ? new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" }).format(callAt) : null,
@@ -122,12 +124,13 @@ function methodDay(m: Method, all: Candidate[], values: Values, today: string, e
   if (m.key === "dream100") followUps.sort((a, b) => Number(pages.get(b.id)?.waiting ?? false) - Number(pages.get(a.id)?.waiting ?? false));
   const tierRank = (t: string) => (t === "a" ? 0 : t === "b" ? 1 : 2);
   const start = m.key === "linkedin" ? LINKEDIN_START : OUTREACH_START;
-  // A limit is a limit: no new people at the weekend, or once today's share is sent.
-  const room = target === null ? (m.limit && today >= start ? 0 : NO_TARGET_BATCH) : Math.max(0, target - done - (m.key === "calls" ? followUps.length : 0)); // a retry is a dial too
+  // A limit is a limit: nobody new before the start date, at the weekend, or once today's share is sent.
+  const room = target === null ? (m.limit ? 0 : NO_TARGET_BATCH) : Math.max(0, target - done - (m.key === "calls" ? followUps.length : 0)); // a retry is a dial too
   if (m.key === "linkedin") {
     const rank = (f: (typeof fresh)[number]) => (f.c.engagedWith ? 0 : f.side ? 1 : f.c.igStage ? 2 : 3);
     fresh.sort((a, b) => rank(a) - rank(b) || tierRank(a.c.tier) - tierRank(b.c.tier));
   }
+  let byTime = (list: Person[]) => list;
   if (m.key === "calls") {
     const at = new Date();
     const soon = new Date(at.getTime() + 10 * 60_000);
@@ -135,11 +138,13 @@ function methodDay(m: Method, all: Candidate[], values: Values, today: string, e
     const rank = new Map(all.map((c) => [c.id, isAskedTime(c.nextActionDueAt) ? (c.nextActionDueAt! <= soon ? -1 : 5) : callRank(at, c.usState)]));
     fresh.sort((a, b) => rank.get(a.c.id)! - rank.get(b.c.id)!);
     followUps.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+    // Once the day's share is picked, everyone goes in one order: who to ring now, then who has to wait.
+    byTime = (list) => list.map((p, i) => ({ p, i })).sort((a, b) => rank.get(a.p.id)! - rank.get(b.p.id)! || a.i - b.i).map((x) => x.p);
   }
   if (m.key === "dream100") fresh.sort((a, b) => tierRank(a.c.tier) - tierRank(b.c.tier));
-  const people = [...followUps, ...fresh.slice(0, room).map(({ c, step, side }) => ({ ...toPerson(c, step, opener, today, pages.get(c.id)), ...(side ? { side: true, stepLabel: "Dream 100, connect first" } : c.engagedWith && step === "li_connect" ? { stepLabel: "liked your post, connect" } : {}) }))];
+  const people = byTime([...followUps, ...fresh.slice(0, room).map(({ c, step, side }) => ({ ...toPerson(c, step, opener, today, pages.get(c.id)), ...(side ? { side: true, stepLabel: "Dream 100, connect first" } : c.engagedWith && step === "li_connect" ? { stepLabel: "liked your post, connect" } : {}) }))]);
   // Cold email sends itself: what is left is the replies.
-  const left = m.key === "email" ? emailWaiting : m.key === "calls" && target !== null ? Math.min(Math.max(0, target - done), people.length) : (target === null ? 0 : Math.max(0, target - done)) + followUps.length;
+  const left = m.key === "email" ? emailWaiting : m.key === "calls" ? (target === null ? 0 : Math.max(0, target - done)) : (target === null ? 0 : Math.max(0, target - done)) + followUps.length;
   const startsOn = target === null && today < start && m.key !== "email" ? (m.key === "linkedin" ? "28 Dec" : "4 Jan") : null;
   return { method: m, href: methodHref(m), done, target, people, later: Math.max(0, fresh.length - room), left, startsOn, noNumber };
 }

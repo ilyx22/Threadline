@@ -102,7 +102,8 @@ describe("outreach steps", () => {
   it("calls: a time they asked for is kept even after the last try, and never is for good", () => {
     assert.equal(advance("call", "callback", 6).outreachStep, "call");
     assert.equal(advance("call", "gatekeeper", 6).outreachStep, "done");
-    for (const k of ["never", "wrong_number"]) assert.equal(advance("call", k, 0).outreachStep, "done");
+    assert.equal(advance("call", "never", 0).outreachStep, "done");
+    assert.deepEqual([advance("call", "wrong_number", 3).outreachStep, advance("call", "wrong_number", 3).nextAction], ["call", "Find a working number"]);
     assert.equal(currentStep(person({ channel: "cold call", state: "qualified_b", noContactAt: new Date() })), null);
   });
 

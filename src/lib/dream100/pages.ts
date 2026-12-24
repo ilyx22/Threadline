@@ -8,6 +8,7 @@ import { log } from "@/lib/log";
 import { WorkflowError } from "@/lib/domain/workflow";
 import { ownerNotifier } from "@/lib/inbox/notify";
 import { linkedInUrl } from "@/lib/owner/contacts";
+import { stopList } from "@/lib/owner/stop-list";
 import { cleanText, cleanUrl } from "@/lib/text/clean";
 import { PACKAGE, embedUrl, notAllowed, type PersonRow } from "./content";
 
@@ -27,11 +28,17 @@ function check(content: unknown) {
 }
 
 /** Adds people to the Dream 100 list. Somebody already there (same person and company) gets their package updated, never a second record. */
-export async function importPeople(db: PrismaClient, rows: PersonRow[]): Promise<{ created: number; updated: number }> {
+export async function importPeople(db: PrismaClient, rows: PersonRow[]): Promise<{ created: number; updated: number; stopped: number }> {
   const checked = rows.map((r) => ({ r, content: r.content ? check(r.content) : undefined }));
   let created = 0;
   let updated = 0;
+  let stopped = 0;
+  const isStopped = await stopList(db);
   for (const { r, content } of checked) {
+    if (isStopped({ name: r.name, company: r.company, website: r.website, linkedinUrl: linkedInUrl(r.links.find((l) => /linkedin\.com\/in\//i.test(l.url))?.url) })) {
+      stopped++;
+      continue;
+    }
     const page = { noticed: cleanText(r.noticed, 600), links: r.links, ...(content ? { content } : {}) };
     const existing = await db.prospect.findFirst({ where: { company: { equals: r.company, mode: "insensitive" }, contactName: { equals: r.name, mode: "insensitive" } }, select: { id: true, channel: true, state: true, firstTouchAt: true, noContactAt: true, linkedinUrl: true } });
     const linkedinUrl = linkedInUrl(r.links.find((l) => /linkedin\.com\/in\//i.test(l.url))?.url);
@@ -60,7 +67,7 @@ export async function importPeople(db: PrismaClient, rows: PersonRow[]): Promise
     });
     created++;
   }
-  return { created, updated };
+  return { created, updated, stopped };
 }
 
 export async function setVideo(prospectId: string, url: string | null) {
@@ -124,7 +131,7 @@ export async function recordSeen(token: string, kind: "open" | "play", now = new
 
 export type PageInfo = { prospectId: string; token: string; url: string; noticed: string | null; links: { label: string; url: string }[]; gap: string | null; firstLine: string | null; ready: boolean; videoUrl: string | null; clipUrl: string | null; live: boolean; opens: number; firstOpenedAt: Date | null; lastOpenedAt: Date | null; playedAt: Date | null; /** Opened, and not written to since. */ waiting: boolean };
 
-const INFO = { prospectId: true, token: true, noticed: true, links: true, content: true, videoUrl: true, clipUrl: true, publishedAt: true, opens: true, firstOpenedAt: true, lastOpenedAt: true, playedAt: true, prospect: { select: { outreachEvents: { where: { undoneAt: null }, orderBy: { at: "desc" as const }, take: 1, select: { at: true } } } } } as const;
+const INFO = { prospectId: true, token: true, noticed: true, links: true, content: true, videoUrl: true, clipUrl: true, publishedAt: true, opens: true, firstOpenedAt: true, lastOpenedAt: true, playedAt: true, prospect: { select: { outreachEvents: { where: { undoneAt: null, step: { not: "li_side" } }, orderBy: { at: "desc" as const }, take: 1, select: { at: true } } } } } as const;
 
 function toInfo(p: Prisma.ProspectPageGetPayload<{ select: typeof INFO }>): PageInfo {
   const c = PACKAGE.safeParse(p.content);

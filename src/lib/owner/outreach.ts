@@ -222,7 +222,7 @@ export function advance(step: StepKey, outcomeKey: string, count: number): Move 
   const outcome = def.outcomes.find((o) => o.key === outcomeKey);
   if (!outcome) throw new Error(`${step} has no outcome ${outcomeKey}`);
   if (outcome.state === "booked") return { outcome, outreachStep: "done", outreachCount: 0, nextAction: "Prepare for the call", days: 0 };
-  if (outcome.next === "closed") return { outcome, outreachStep: "done", outreachCount: 0, nextAction: outcome.badNumber ? "Find a working number" : "Closed", days: 0 };
+  if (outcome.next === "closed") return outcome.badNumber ? { outcome, outreachStep: step, outreachCount: 0, nextAction: "Find a working number", days: 0 } : { outcome, outreachStep: "done", outreachCount: 0, nextAction: "Closed", days: 0 };
   const repeating = outcome.next !== "rest" && outcome.next.step === step;
   const done = repeating ? count + 1 : 0;
   if (repeating && def.max !== undefined && done >= def.max && def.then) return { outcome, outreachStep: def.then.step, outreachCount: 0, nextAction: STEPS[def.then.step].action, days: def.then.days };

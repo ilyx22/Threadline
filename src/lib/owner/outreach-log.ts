@@ -3,9 +3,10 @@ import type { Prisma, Prospect } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import { WorkflowError } from "@/lib/domain/workflow";
 import { cleanText } from "@/lib/text/clean";
+import { identityOf, releaseTwins, stopTwins } from "./stop-list";
 import { ONCE_PER_PERSON, STEPS, advance, currentStep, type MethodKey, type StepKey } from "./outreach";
 import type { IgStage } from "./ig-batch";
-import { addDaysYmd, dateToYmd, ukToday, ymdToDate, type KpiKey, type Values } from "./kpis";
+import { addDaysYmd, dateToYmd, isWeekday, ukToday, ymdToDate, type KpiKey, type Values } from "./kpis";
 
 /**
  * Applying a tick, and taking it back.
@@ -41,6 +42,12 @@ function unchanged(p: Prospect, after: string): boolean {
 /** Midday UK-ish on a day N days from now, so "due" means that day. */
 export function dueIn(days: number, now: Date): Date {
   return new Date(`${addDaysYmd(ukToday(now), days)}T12:00:00.000Z`);
+}
+
+/** Nobody is rung at the weekend, so a retry that lands on one moves to Monday. */
+function weekdayGap(days: number, now: Date): number {
+  while (!isWeekday(addDaysYmd(ukToday(now), days))) days++;
+  return days;
 }
 
 /** KPIs this person hasn't already counted towards, for the once-only ones. */
@@ -80,7 +87,7 @@ export async function tickOff(input: { prospectId: string; step: StepKey; count:
     const kpis = await countable(tx, p.id, move.outcome.kpis);
     const first = !p.firstTouchAt;
     // Exactly midday UTC means "some time that day" everywhere else, so an asked-for midday sits a second later.
-    const dueAt = move.outcome.asksWhen ? (input.when!.toISOString().endsWith("T12:00:00.000Z") ? new Date(input.when!.getTime() + 1000) : input.when!) : dueIn(move.days, now);
+    const dueAt = move.outcome.asksWhen ? (input.when!.toISOString().endsWith("T12:00:00.000Z") ? new Date(input.when!.getTime() + 1000) : input.when!) : dueIn(input.step === "call" ? weekdayGap(move.days, now) : move.days, now);
     const contactMade = !((input.step === "li_message" && input.outcome === "waiting") || input.step === "li_withdraw" || input.outcome === "wrong_number");
     const o = move.outcome;
 
@@ -98,7 +105,13 @@ export async function tickOff(input: { prospectId: string; step: StepKey; count:
       ...(first && contactMade ? { firstTouchAt: now } : {}),
       ...(o.state === "lost" ? { state: "lost" } : o.state === "booked" ? { state: "booked", repliedAt: p.repliedAt ?? now, positiveReplyAt: p.positiveReplyAt ?? now } : contactMade && ["new", "qualified_a", "qualified_b"].includes(p.state) ? { state: "contacted" } : {}),
     };
+    if (input.step === "call" && !p.phone) throw new WorkflowError("There's no number to call. Add one first.");
     await updateLocked(tx, p, data);
+    if (o.noContact) {
+      await stopTwins(tx, identityOf(p), now, p.id);
+      // Any reminder to ring them goes too.
+      await tx.task.updateMany({ where: { entityType: "prospect", entityId: p.id, status: { in: ["open", "in_progress"] } }, data: { status: "dismissed" } });
+    }
     const after = await tx.prospect.findUniqueOrThrow({ where: { id: p.id } });
     const touch = contactMade
       ? await tx.prospectTouch.create({
@@ -195,6 +208,7 @@ export async function undoEvent(eventId: string, now = new Date()): Promise<{ co
       const newer = await tx.outreachEvent.findFirst({ where: { prospectId: e.prospectId, undoneAt: null, at: { gt: e.at } }, select: { id: true } });
       if (newer || !unchanged(e.prospect, e.after)) throw new WorkflowError("Something else has happened with this person since, so it can't be undone here. Open their record to change it.");
       await tx.prospect.update({ where: { id: e.prospect.id }, data: readSnap(e.before) });
+      if (e.step === "call" && e.outcome === "never" && e.prospect.noContactAt) await releaseTwins(tx, e.prospect.noContactAt);
       if (e.touchId) await tx.prospectTouch.deleteMany({ where: { id: e.touchId } });
     }
     // A logged reply also created an inbox entry; take that back with it.

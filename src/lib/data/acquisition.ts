@@ -1,4 +1,5 @@
 import "server-only";
+import { currentStep } from "@/lib/owner/outreach";
 import { prisma } from "@/lib/db/client";
 import { parseRecord, parseStringArray } from "@/lib/db/json";
 import {
@@ -394,8 +395,8 @@ export function currentWeekStart(): Date {
 export async function invariantBreaches() {
   const [prospects, wedges] = await Promise.all([
     prisma.prospect.findMany({
-      where: { OR: [{ nextAction: null }, { nextActionDueAt: null }] },
-      select: { id: true, company: true, state: true, nextAction: true, nextActionDueAt: true },
+      where: { noContactAt: null, OR: [{ nextAction: null }, { nextActionDueAt: null }] },
+      select: { id: true, company: true, state: true, nextAction: true, nextActionDueAt: true, channel: true, igStage: true, firstTouchAt: true, outreachStep: true, noContactAt: true },
     }),
     prisma.marketWedge.findMany({
       where: { OR: [{ nextAction: null }, { nextActionDueAt: null }] },
@@ -405,7 +406,8 @@ export async function invariantBreaches() {
 
   return [
     ...prospects
-      .filter((p) => requiresNextAction(p.state))
+      // On a daily sales list, the list is the next action.
+      .filter((p) => requiresNextAction(p.state) && !(p.nextAction && currentStep(p)))
       .map((p) => ({ kind: "prospect" as const, id: p.id, label: p.company, state: p.state })),
     ...wedges
       .filter((w) => requiresNextAction(w.state))

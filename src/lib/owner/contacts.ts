@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { cleanText, cleanUrl } from "@/lib/text/clean";
 import { parseCsv } from "./ig-batch";
+import { stopList } from "./stop-list";
 import { isUsState, usPhone } from "./us-time";
 
 /**
@@ -74,6 +75,7 @@ export function contactProblem(c: Contact, method: ContactMethod): string | null
 
 export async function addContacts(db: PrismaClient, rows: Contact[], method: ContactMethod, source: string): Promise<{ created: number; existing: number; closed: number }> {
   let created = 0, existing = 0, closed = 0;
+  const isStopped = await stopList(db);
   for (const r of rows) {
     const phone = usPhone(r.phone);
     const email = /^\S+@\S+\.\S+$/.test(r.email ?? "") ? r.email!.toLowerCase().slice(0, 200) : null;
@@ -81,6 +83,10 @@ export async function addContacts(db: PrismaClient, rows: Contact[], method: Con
     const company = cleanText(r.company, 200);
     const name = cleanText(r.name, 120);
     const fields = { phone, email, linkedinUrl, usState: stateCode(r.state), contactRole: r.role ? cleanText(r.role, 160) : null, website: cleanUrl(r.website && !/^https?:/i.test(r.website) ? `https://${r.website}` : r.website), igDetail: r.detail ? cleanText(r.detail, 300) : null, engagedWith: r.engagedWith ? cleanText(r.engagedWith, 160) : null };
+    if (isStopped({ name, company, phone, email, linkedinUrl, website: fields.website })) {
+      closed++;
+      continue;
+    }
     const same: Prisma.ProspectWhereInput[] = [{ company: { equals: company, mode: "insensitive" }, contactName: { equals: name, mode: "insensitive" } }];
     if (phone) same.push({ phone });
     if (email) same.push({ email });

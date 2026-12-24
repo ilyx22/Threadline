@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db/client";
 import { WorkflowError } from "@/lib/domain/workflow";
+import { identityOf, stopTwins } from "@/lib/owner/stop-list";
 import { runGeneration, runStructured } from "@/lib/ai";
 import { inboxClassifyPrompt, inboxReplyPrompt } from "@/lib/ai/prompts";
 import { fence, neutralise } from "@/lib/ai/untrusted";
@@ -91,6 +92,7 @@ export async function ingestInbound(lead: NormalisedInbound, now = new Date()): 
   if (r.duplicate) return { ...r, category: null, score: null, draftId: null, notified: false };
 
   const triage = await triageInquiry(orgId, r.inquiryId, lead);
+  await linkProspect(r.inquiryId, triage.category, now);
   let draftId: string | null = null;
   if (DRAFTABLE.includes(triage.category)) {
     try {
@@ -106,6 +108,27 @@ export async function ingestInbound(lead: NormalisedInbound, now = new Date()): 
     log("warn", "inbox.remind_failed", { inquiryId: r.inquiryId, error: e instanceof Error ? e.message : String(e) });
   }
   return { ...r, category: triage.category, score: triage.score, draftId, notified: triage.notified };
+}
+
+/**
+ * An email or message from somebody already on a sales list: join the two up,
+ * so their number shows beside the reply and nobody rings them as a stranger.
+ * "Take me off your list" stops every channel, not only email.
+ */
+export async function linkProspect(inquiryId: string, category: InboxCategory, now = new Date()) {
+  const i = await prisma.inquiry.findUniqueOrThrow({ where: { id: inquiryId }, select: { name: true, company: true, email: true, prospectId: true } });
+  if (category === "unsubscribe") {
+    const p = i.prospectId ? await prisma.prospect.findUnique({ where: { id: i.prospectId } }) : null;
+    await stopTwins(prisma, p ? { ...identityOf(p), email: i.email ?? p.email } : { name: i.name, company: i.company, email: i.email }, now);
+    if (p && !p.noContactAt) await prisma.prospect.update({ where: { id: p.id }, data: { noContactAt: now } });
+    return;
+  }
+  if (!i.email || category === "spam") return;
+  const p = i.prospectId ? null : await prisma.prospect.findFirst({ where: { email: { equals: i.email, mode: "insensitive" }, noContactAt: null, state: { notIn: ["won", "lost", "not_fit"] } }, orderBy: { createdAt: "asc" } });
+  if (!p) return;
+  await prisma.inquiry.update({ where: { id: inquiryId }, data: { prospectId: p.id } });
+  // An auto-reply isn't an answer: they stay on their list.
+  if (category !== "out_of_office" && ["new", "qualified_a", "qualified_b", "contacted"].includes(p.state)) await prisma.prospect.update({ where: { id: p.id }, data: { state: "replied", outreachStep: null, outreachCount: 0, repliedAt: p.repliedAt ?? now, ...(p.igStage ? { igStage: "replied", igStageAt: now } : {}), nextAction: "Follow up if they go quiet", nextActionDueAt: new Date(now.getTime() + 2 * 86_400_000) } });
 }
 
 /** Classify the newest message, re-score the lead, and ping the owner once if it turned hot. */

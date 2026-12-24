@@ -50,6 +50,8 @@ Opener sent → Replied → Positive (said yes to the script) → Script sent �
 ---
 
 ## E. Email-lead replies (interested replies to cold email)
+The newer version is the guide "Cold email: sending, answering and numbers". Where they differ, use that one.
+
 **Rule:** reply the same US business day, within 1 hour if you're online.
 1. **They gave a phone number** (signature, earlier form, or Apollo data): **call in that day's 17:30–19:30 dial block**, which is US midday.
    - **Opener:** "Hi {name}, it's Ilyas from Threadline. You replied to my email about short videos for {firm}. Got 2 minutes?"
