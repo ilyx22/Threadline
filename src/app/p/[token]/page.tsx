@@ -95,6 +95,10 @@ export default async function PersonPage({ params }: { params: Promise<{ token: 
         <h2>Why I reached out</h2>
         {c.why.map((p, i) => <p key={i}><T>{p}</T></p>)}
 
+        <h2>How I&rsquo;d like to help</h2>
+        <p>You run a company. Finding ideas, writing scripts, editing and posting is a second job. That&rsquo;s the part we do.</p>
+        <p>You film twice a month, and we direct you live. The aim is more of the right people booking a call with you, not just more views.</p>
+
         <nav aria-label="What's inside">
           <h2>What&rsquo;s inside</h2>
           <ol className={css.toc}>{toc.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ol>
@@ -135,6 +139,8 @@ export default async function PersonPage({ params }: { params: Promise<{ token: 
           ))}
         </ol>
 
+        <div className={css.note}><p><strong>If we did this every month</strong></p><p>This is one main video a week. We&rsquo;d make 24 to 30 videos a month around the same themes, and post them on LinkedIn, Instagram, TikTok, YouTube and Facebook.</p></div>
+
         <h2 id="script">A full script, ready to film</h2>
         <p><T>{c.scriptIntro}</T></p>
         <div className={`${css.card} ${css.script}`}>
@@ -148,6 +154,7 @@ export default async function PersonPage({ params }: { params: Promise<{ token: 
         </div>
 
         <h2 id="magnet">Something free to give your viewers</h2>
+        <p>Say a video gets 5,000 views. Most of those people aren&rsquo;t ready to book a call that day. With nothing else to do next, they scroll on and you lose them. Something free and useful gives them a reason to join your email list.</p>
         <p><T>{c.magnetIntro}</T></p>
         <div className={css.card}>
           <p className={css.big}>{c.magnet.title}</p>
@@ -182,7 +189,12 @@ export default async function PersonPage({ params }: { params: Promise<{ token: 
 
         <h2>If you want this every month</h2>
         <p className={css.big}>1 million views in 6 months, or we refund the shortfall.</p>
-        <p className={css.small}>I&rsquo;ll take you through the terms on the call.</p>
+        <ol className={css.steps}>
+          <li><b>You</b><span>Film twice a month and approve what goes out.</span></li>
+          <li><b>We</b><span>Research what your buyers are asking, write the scripts, send you a filming kit and direct you live. Then we edit, post and report.</span></li>
+          <li><b>You get</b><span>24 to 30 videos a month on five platforms. They&rsquo;re yours to keep.</span></li>
+        </ol>
+        <p className={css.small}>You can walk away in the first week. I&rsquo;ll take you through the terms on the call.</p>
 
         <h2>Who I am</h2>
         <p>I&rsquo;m Ilyas, and I run Threadline. I&rsquo;ve spent years studying what makes top short-form ads work, and I&rsquo;ve worked with hundreds of creators on brand campaigns. Threadline puts that to work for founders, using the stories they already have. I lead the strategy myself and check every script and video before it goes out.</p>

@@ -4,7 +4,7 @@ Fill the {braces} for each person. Nothing here has a price or a client result i
 ## A. The page (Dan 1, 3, 7: 10+ pages, simple words, big headings)
 1. **Title, about their result:** "{Company}'s short video strategy to get more {their kind of clients}"
 2. **Your video,** with a note under it: "Don't skip this. I made it for you, {name}."
-3. **Why I reached out:** 2-3 sentences on the exact thing you noticed.
+3. **Why I reached out:** 2-3 sentences on the exact thing you noticed. Then **how I'd like to help:** we do the work, they film twice a month, and the aim is more of the right people booking a call. (Dan's own package has this)
 4. **What's inside:** free offer, strategy, 12-week plan, full script, lead magnet, email.
 5. **Proof:** none of our own yet. The course allows someone else's result if you say clearly it's theirs and explain the method. (Dan 1) Use a checked example from their own field, linked, and say it isn't our work.
 6. **The offer:** "We'll make your next video free."
@@ -13,7 +13,7 @@ Fill the {braces} for each person. Nothing here has a price or a client result i
    - Two ways to say yes: reply, or book below. **[calendar]**
 7. **The problem:** what's holding their content back and what it costs them.
 8. **What others in their field do well,** with links and what to borrow. (Dan 15) Then **strategy:** 3-4 content themes, with why each one brings buyers.
-9. **12-week plan:** title, date, and whether it's for new people, people comparing, or people ready to buy.
+9. **12-week plan:** title, date, and whether it's for new people, people comparing, or people ready to buy. It's one main video a week, so say we'd make 24 to 30 a month around the same themes.
 10. **Full script,** with a note on why each part is there. Dan's order, kept in full for short video:
    - Opening: the promise, why it's for them, quick proof, a reason to stay.
    - Short story.
@@ -21,7 +21,7 @@ Fill the {braces} for each person. Nothing here has a price or a client result i
    - Point 2, then ask 2: the free lead magnet (about 70% in).
    - Point 3.
    - Ending: name the next problem, then ask 3: watch another video.
-11. **Lead magnet:** a finished one they can use.
+11. **Lead magnet:** a finished one they can use. First say why it matters: without it, most viewers leave and never come back. (Dan 3)
 12. **Email plan and sample:** Monday value, Wednesday story, Friday proof, with one written in full. (Dan 3, 7)
 13. **Questions:** how much of my time, who writes it, what's the process.
 14. **About Ilyas:** years studying top short-form ads; worked with hundreds of creators on brand campaigns.
