@@ -94,6 +94,21 @@ async function FileSopPage({ sopKey }: { sopKey: string }) {
         </nav>
       ) : null}
 
+      {sop.video ? (
+        <figure>
+          <iframe
+            src={sop.video.embed}
+            title={sop.video.title}
+            loading="lazy"
+            allow="fullscreen; picture-in-picture"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="aspect-video w-full rounded-[14px] border border-line"
+          />
+          <figcaption className="mt-2 text-[13px] text-muted">{sop.video.title}</figcaption>
+        </figure>
+      ) : null}
+
       <SopDocument blocks={blocks} />
     </div>
   );

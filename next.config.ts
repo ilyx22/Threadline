@@ -40,8 +40,12 @@ const cspWith = (frameSrc: string) => [
   ...(isProd ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 const csp = cspWith("'none'");
-/** /admin/calendar embeds the owner's Google Calendar; only that route may frame it. */
-const calendarCsp = cspWith("https://calendar.google.com");
+/**
+ * The back office embeds the owner's Google Calendar and Loom examples in guides.
+ * Moving between pages keeps the first page's policy, so every page that leads
+ * to them (sign-in included) needs the same one.
+ */
+const adminCsp = cspWith("https://calendar.google.com https://www.loom.com");
 
 /** A Dream 100 page plays the owner's Loom or YouTube video; only that route may frame them. */
 const personPageCsp = cspWith("https://www.loom.com https://www.youtube-nocookie.com");
@@ -85,8 +89,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
-      // Later rules override the same key, so this route alone allows the frame.
-      { source: "/admin/calendar", headers: [{ key: "Content-Security-Policy", value: calendarCsp }] },
+      // Later rules override the same key, so only these routes allow frames.
+      { source: "/admin/:path*", headers: [{ key: "Content-Security-Policy", value: adminCsp }] },
+      { source: "/login", headers: [{ key: "Content-Security-Policy", value: adminCsp }] },
       { source: "/p/:token", headers: [{ key: "Content-Security-Policy", value: personPageCsp }] },
     ];
   },

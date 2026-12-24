@@ -14,6 +14,8 @@ export type FileSop = {
   file: string;
   updated: string;
   tags: string[];
+  /** A worked example that plays at the top of the guide. Loom only (next.config.ts). */
+  video?: { title: string; embed: string };
 };
 
 export const FILE_SOPS: FileSop[] = [
@@ -56,6 +58,7 @@ export const FILE_SOPS: FileSop[] = [
     file: "dream-100-filming.md",
     updated: "24 Dec 2026",
     tags: ["Dream 100", "Filming"],
+    video: { title: "Dan's finished example, 1 min 30", embed: "https://www.loom.com/embed/67f8470e5d5a477d93e2d0cc13ede89c" },
   },
   {
     key: "dream-100-podcasts",

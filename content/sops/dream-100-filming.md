@@ -1,6 +1,15 @@
 # Dream 100: how to film the video
 You film one main part once. After that, each person takes about a minute of filming: their hook, and why you picked them. This is Dan James's "cinematic" way (lesson 9).
 
+## Start here
+**What it is:** a short video of you talking to camera. It sits at the top of each person's page and tells them why you picked them and what you've made for them.
+
+1. Watch Dan's example.
+2. Read the script at the bottom of this page out loud. Change anything that doesn't sound like you.
+3. Film the shared part once, just under 2 minutes. Everyone gets this same part.
+4. Film the first person's clip, about a minute: hello by name, what you noticed, why you picked them.
+5. Put that one video together and check it on their page before you film anyone else.
+
 ## Watch these first
 1. [Dan's finished example, 1 min 30](https://www.loom.com/share/67f8470e5d5a477d93e2d0cc13ede89c). It's titled "Cinematic VSL 2" and sits at the top of a real package he sent. Watch this one first.
 2. [Dan's shot-by-shot script](https://water-oriole-062.notion.site/Cinematic-Loom-Template-V1-1-2dedbe9ad4a980928523c96d512a0537). About 16 scenes with the shot, the words and the location.
