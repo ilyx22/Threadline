@@ -1,0 +1,3 @@
+Inter, (c) The Inter Project Authors, and Instrument Serif, (c) The Instrument Serif Project Authors: SIL Open Font License 1.1, https://openfontlicense.org
+Icons: Lucide 0.545.0, ISC License, (c) Lucide Contributors, https://lucide.dev/license
+All three can be used in client work.

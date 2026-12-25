@@ -1,0 +1,8 @@
+{
+ "about": "Dark explainer: the graphic builds on top as it's said, the speaker sits in a rounded card underneath. From our editor style brief (23 Dec 2026).",
+ "locked": false,
+ "uppercase": false, "caption_size": 68, "max_words": 2, "highlight_active": false,
+ "graphic_layout": "explain", "graphic_motion": "rise", "max_still": 4,
+ "ground": "#0B0B0D", "card_bg": "#15151A", "card_text": "#FFFFFF", "card_row": "#24242B", "accent": "#E0262D",
+ "top_bg": "#E0262D", "top_text": "#FFFFFF"
+}

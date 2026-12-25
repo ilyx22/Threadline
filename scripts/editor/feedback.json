@@ -1,0 +1,7 @@
+{
+ "Graphic": ["Too stock", "Too fancy", "Doesn't explain the point", "Wrong moment", "On too long", "Too quick to read", "Low quality", "Covers the face"],
+ "Cut": ["Cuts off a word", "Too much pause", "Too rushed", "Jump looks odd", "Use another take"],
+ "Text": ["Wrong word", "Typo", "Hard to read", "In the way", "Headline is weak"],
+ "Sound": ["Too quiet", "Echo or noise", "Click at the join"],
+ "Words": ["Not true", "Can't say that", "Doesn't sound like them", "Slow start"]
+}

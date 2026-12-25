@@ -1,0 +1,7 @@
+{
+ "about": "Plain, made-on-a-phone look: speaker full screen, white captions, graphics as cards on top. Cheapest and quickest to make.",
+ "locked": false,
+ "uppercase": false, "caption_size": 70, "max_words": 4, "highlight_active": false,
+ "graphic_layout": "card", "graphic_motion": "rise", "max_still": 3.5,
+ "card_bg": "#FFFFFF", "card_text": "#111111", "card_row": "#F1F1F1", "accent": "#111111"
+}

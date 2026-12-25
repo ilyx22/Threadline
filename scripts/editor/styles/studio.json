@@ -1,0 +1,20 @@
+{
+ "about": "Animated explainer: a title, one moving picture for each idea, one or two words at a time, and the speaker in a card underneath. The most work to plan, and the most to look at.",
+ "locked": false,
+ "engine": "studio",
+ "theme": "dark",
+ "accent": "#D8101C",
+ "sfx": true,
+ "punch_in": false,
+ "max_words": 2,
+ "uppercase": false,
+ "highlight_active": false,
+ "max_still": 4,
+ "measured": {
+  "from": "5 public reels, 25 Dec 2026",
+  "scenes_share": "66-80%, average 72%",
+  "median_scene_seconds": "2.9-11.9",
+  "median_speaker_seconds": "1.8-3.9",
+  "longest_still_seconds": "1.8-4.0"
+ }
+}

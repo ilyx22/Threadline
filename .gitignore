@@ -42,3 +42,8 @@ thebirdhouse/
 
 # Local backup drill output (may contain local data)
 scripts/db/.backups/
+
+# Video editor: footage, renders and caches stay local
+/runs/
+__pycache__/
+scripts/editor/studio/_library/
